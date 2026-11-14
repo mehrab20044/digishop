@@ -8,6 +8,7 @@ class CatalogMigrationTests(TransactionTestCase):
         executor = MigrationExecutor(connection)
         previous = [('products', '0016_product_gallery_description_html_and_more')]
         target = [('products', '0018_migrate_variant_options')]
+        latest_targets = executor.loader.graph.leaf_nodes()
         executor.migrate(previous)
         try:
             apps = executor.loader.project_state(previous).apps
@@ -28,4 +29,4 @@ class CatalogMigrationTests(TransactionTestCase):
             self.assertTrue(new.combination_key)
             self.assertEqual(len(apps.get_model('products', 'Product').objects.get(pk=product_id).variant_schema), 2)
         finally:
-            MigrationExecutor(connection).migrate(target)
+            MigrationExecutor(connection).migrate(latest_targets)
