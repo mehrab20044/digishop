@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from cms.services.theme_service import (
     DEFAULT_THEME,
     get_theme,
+    theme_config,
     theme_document,
     update_theme,
 )
@@ -11,7 +12,7 @@ from dashboard.api.v1.views import OwnerAPIView
 
 
 def theme_data(row):
-    return {"draft": row.draft, "published": row.published, "revision": row.revision, "defaults": DEFAULT_THEME, "preview": theme_document(row.draft)}
+    return {"draft": theme_config(row.draft), "published": theme_config(row.published), "revision": row.revision, "defaults": DEFAULT_THEME, "preview": theme_document(row.draft)}
 
 
 class ThemeView(OwnerAPIView):

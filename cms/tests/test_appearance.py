@@ -24,6 +24,29 @@ class AppearanceTests(TestCase):
         update_theme(self.actor, row.revision, publish=True)
         self.assertEqual(self.client.get("/api/v1/content/theme/").json()["primary"], "#315bea")
 
+    def test_design_options_and_legacy_snapshots(self):
+        row = get_theme()
+        config = copy.deepcopy(DEFAULT_THEME)
+        for key in ("accent", "motion", "corners", "card_style", "logo_id"):
+            config.pop(key)
+        config["primary"] = "#223344"
+        row = update_theme(self.actor, row.revision, config, publish=True)
+        self.assertEqual(row.published["primary"], "#223344")
+        self.assertEqual(row.published["motion"], "expressive")
+        config.update(accent="#ffcc00", motion="off", corners="square", card_style="flat")
+        row = update_theme(self.actor, row.revision, config)
+        url = "/api/v1/content/theme/"
+        self.assertEqual(self.client.get(url).json()["motion"], "expressive")
+        update_theme(self.actor, row.revision, publish=True)
+        public = self.client.get(url).json()
+        for key in ("accent", "corners", "motion", "card_style"):
+            self.assertEqual(public[key], config[key])
+
+    def test_invalid_design_options(self):
+        for key in ("accent", "motion", "corners", "card_style", "logo_id", "unknown"):
+            with self.subTest(key=key), self.assertRaises(ValidationError):
+                update_theme(self.actor, get_theme().revision, {**DEFAULT_THEME, key: "invalid"})
+
     def test_theme_rejects_stale_revision(self):
         row = get_theme()
         old = row.revision

@@ -7,7 +7,7 @@ const TARGETS = [
   ".footer-v2-services > div", ".footer-v2-contact", ".pb-document > section",
 ].join(",");
 
-export default function StoreExperience() {
+export default function StoreExperience({ motion }) {
   const marker = useRef(null);
   useEffect(() => {
     const root = marker.current?.closest(".sf-root");
@@ -30,8 +30,8 @@ export default function StoreExperience() {
     function configure() {
       intersection?.disconnect(); mutation?.disconnect();
       root.querySelectorAll(".ui-entering").forEach(node => node.classList.remove("ui-entering"));
-      root.dataset.uiMotion = reduced.matches ? "off" : "on";
-      if (reduced.matches || !view.IntersectionObserver) return;
+      root.dataset.uiMotion = reduced.matches || motion === "off" ? "off" : "on";
+      if (reduced.matches || motion === "off" || !view.IntersectionObserver) return;
       const observed = new WeakSet();
       intersection = new view.IntersectionObserver(entries => {
         entries.forEach(entry => {
@@ -68,6 +68,6 @@ export default function StoreExperience() {
       root.removeAttribute("data-ui-scrolled");
       root.removeAttribute("data-ui-motion");
     };
-  }, []);
+  }, [motion]);
   return <span ref={marker} hidden style={{ display: "none" }} />;
 }

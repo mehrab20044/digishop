@@ -8,29 +8,31 @@ import { Promotions } from "../banners/Promotions";
 import "../pages/page-builder.css";
 import "./store-theme.css";
 const PRESETS = [
+  { name: "دیجی‌شاپ", primary: "#006657", accent: "#cefa79", background: "#ffffff", surface: "#e1f3eb", text: "#102d2b" },
+  { name: "بنفش", primary: "#343495", accent: "#ffc09f", background: "#ffffff", surface: "#eceaff", text: "#211c44" },
   {
-    name: "سبز",
+    name: "سبز", accent: "#c5f5dd",
     primary: "#176b61",
     background: "#ffffff",
     surface: "#f0f7f5",
     text: "#17212d",
   },
   {
-    name: "آبی",
+    name: "آبی", accent: "#ffdb87",
     primary: "#315bea",
     background: "#ffffff",
     surface: "#eef3ff",
     text: "#17212d",
   },
   {
-    name: "گرم",
+    name: "گرم", accent: "#ffd1a6",
     primary: "#bd4b16",
     background: "#fffdf8",
     surface: "#fff0df",
     text: "#30251c",
   },
   {
-    name: "تیره",
+    name: "تیره", accent: "#cefa79",
     primary: "#75d6b5",
     background: "#17212d",
     surface: "#243445",
@@ -92,6 +94,7 @@ export default function AppearanceManager({ resource }) {
     setRecord(data);
     setDraft(data.draft);
     setSaved(JSON.stringify(data.draft));
+    if (data.draft.logo_id) setImages(old => ({ ...old, [data.draft.logo_id]: data.preview.logo_url }));
     if (data.preview.banner.image_id)
       setImages((previous) => ({
         ...previous,
@@ -154,12 +157,6 @@ export default function AppearanceManager({ resource }) {
   function patch(values) {
     setDraft((current) => ({ ...current, ...values }));
   }
-  function banner(values) {
-    setDraft((current) => ({
-      ...current,
-      banner: { ...current.banner, ...values },
-    }));
-  }
   async function saveDraft() {
     if (!resource.capabilities?.change)
       throw new Error("مجوز تغییر ظاهر ندارید.");
@@ -199,7 +196,7 @@ export default function AppearanceManager({ resource }) {
       const image = await pageRequest("images/", { method: "POST", body });
       if (mounted.current) {
         setImages((previous) => ({ ...previous, [image.id]: image.url }));
-        banner({ image_id: image.id });
+        patch({ logo_id: image.id });
       }
     });
   }
@@ -221,6 +218,7 @@ export default function AppearanceManager({ resource }) {
     );
   const preview = {
     ...draft,
+    logo_url: images[draft.logo_id] || null,
     banner: {
       ...draft.banner,
       image_url: images[draft.banner.image_id] || null,
@@ -289,6 +287,7 @@ export default function AppearanceManager({ resource }) {
               <div className="st-colors">
                 {[
                   ["primary", "رنگ اصلی و دکمه‌ها"],
+                  ["accent", "رنگ تأکیدی و نشان موجودی"],
                   ["background", "پس‌زمینهٔ سایت"],
                   ["surface", "پس‌زمینهٔ بخش‌ها"],
                   ["text", "رنگ متن"],
@@ -310,7 +309,29 @@ export default function AppearanceManager({ resource }) {
               </small>
             </section>
             <section>
+              <h3>نشان فروشگاه</h3>
+              <Field label="بارگذاری نشان مربعی تا ۵ مگابایت">
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => {
+                  const file = event.target.files?.[0];
+                  if (file) upload(file);
+                  event.target.value = "";
+                }} />
+              </Field>
+              {draft.logo_id && <button type="button" className="pbe-soft" onClick={() => patch({ logo_id: null })}>استفاده از نشان پیش‌فرض</button>}
+            </section>
+            <section>
               <h3>قالب عمومی صفحه‌ها</h3>
+              {[
+                ["corners", "گوشه‌ها", [["soft","گرد"],["compact","کمی گرد"],["square","صاف"]]],
+                ["card_style", "کارت محصول", [["outline","خط دور"],["raised","سایه‌دار"],["flat","تخت"]]],
+                ["motion", "حرکت رابط کاربری", [["expressive","پویا"],["subtle","ملایم"],["off","خاموش"]]],
+              ].map(([key, label, options]) => (
+                <Field key={key} label={label}>
+                  <DashboardSelect value={draft[key]} onChange={event => patch({ [key]: event.target.value })}>
+                    {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                  </DashboardSelect>
+                </Field>
+              ))}
               <Field label="عرض محتوا">
                 <DashboardSelect
                   value={draft.page_width}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { readBootstrap } from "../appearance/StoreTheme";
+import { readBootstrap } from "../appearance/theme";
 export default function PageLinks({ override }) {
   const [links, setLinks] = useState(() => readBootstrap()?.links || []);
   useEffect(() => {

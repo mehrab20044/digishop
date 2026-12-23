@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { readBootstrap } from "../appearance/StoreTheme";
+import { readBootstrap } from "../appearance/theme";
 import PageContent from "./PageContent";
 export default function PublicPage({ slug }) {
   const [data, setData] = useState(() => { const initial = readBootstrap(); return initial?.page?.slug === slug ? initial : null; });

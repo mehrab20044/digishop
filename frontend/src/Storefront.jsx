@@ -1,14 +1,15 @@
+import "./appearance/design-system.css";
 import CategoryDirectory from "./storefront/CategoryDirectory";
 import VariantPicker from "./attributes/VariantPicker";
 import RichContent from "./richtext/RichContent";
 import { Promotions } from "./banners/Promotions";
 import PublicPage from "./pages/PublicPage";
+import { StoreThemeProvider } from "./appearance/StoreTheme";
 import {
-  StoreThemeProvider,
   useStoreTheme,
   themeVariables,
   readBootstrap,
-} from "./appearance/StoreTheme";
+} from "./appearance/theme";
 import StoreFooter from "./storefront/StoreFooter";
 import SavedButtons from "./customer-hub/SavedButtons";
 import CategoryRoute from "./storefront/CategoryRoute";
@@ -950,6 +951,8 @@ function ThemedShell({ children, preview, linksOverride }) {
       className="sf-root sf-themed sf-experience sf-studio"
       dir="rtl"
       lang="fa"
+      data-cards={theme.card_style || "outline"}
+      data-motion={theme.motion || "expressive"}
       style={themeVariables(theme)}
       onClickCapture={
         preview
@@ -962,7 +965,7 @@ function ThemedShell({ children, preview, linksOverride }) {
       }
       onSubmitCapture={preview ? (event) => event.preventDefault() : undefined}
     >
-      <StoreExperience />
+      <StoreExperience motion={theme.motion} />
       <a className="sf-skip" href="#sf-main">
         رفتن به محتوای اصلی
       </a>

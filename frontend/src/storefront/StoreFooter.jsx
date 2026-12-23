@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import HubIcon from "../customer-hub/Icons";
-import { readBootstrap } from "../appearance/StoreTheme";
+import { readBootstrap } from "../appearance/theme";
 import "./store-footer.css";
 
 const FALLBACK = {
