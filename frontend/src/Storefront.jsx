@@ -7,7 +7,8 @@ import "./appearance/design-system.css";
 import CategoryDirectory from "./storefront/CategoryDirectory";
 import VariantPicker from "./attributes/VariantPicker";
 import RichContent from "./richtext/RichContent";
-import { Promotions } from "./banners/Promotions";
+import StoreHome from "./storefront/StoreHome";
+import "./storefront/home.css";
 import PublicPage from "./pages/PublicPage";
 import { StoreThemeProvider } from "./appearance/StoreTheme";
 import {
@@ -19,7 +20,6 @@ import StoreFooter from "./storefront/StoreFooter";
 import SavedButtons from "./customer-hub/SavedButtons";
 import CategoryRoute from "./storefront/CategoryRoute";
 import CategoryBrowser, {
-  HomeCategoryStrip,
   flattenCategoryTree,
 } from "./storefront/CategoryBrowser";
 
@@ -213,31 +213,16 @@ function Header({ search }) {
   );
 }
 
-function StoreWelcome() {
-  const theme = useStoreTheme();
+function HomePage() {
+  const list = useStore("products/?ordering=-created_at");
   return (
-    <section
-      className="sf-welcome sf-container"
-      aria-labelledby="sf-welcome-title"
-    >
-      <div>
-        <span className="sf-welcome-eyebrow">
-          <span /> دنیای انتخاب‌های تو
-        </span>
-        <h1 id="sf-welcome-title">
-          {theme.banner?.title || "انتخاب بهتر، هر روز."}
-        </h1>
-      </div>
-      <p>
-        {theme.banner?.text ||
-          "محصولات را مقایسه کن، جزئیات را ببین و انتخاب خودت را پیدا کن."}
-      </p>
-    </section>
+    <StoreHome
+      products={Array.isArray(list.data) ? list.data : list.data?.results || []}
+      loading={!list.data && !list.error}
+      failure={list.error && <Failure error={list.error} retry={list.retry} />}
+      Card={ProductCard}
+    />
   );
-}
-
-function CategoryStrip() {
-  return <HomeCategoryStrip />;
 }
 
 function ProductCard({ product }) {
@@ -856,7 +841,7 @@ export default function Storefront() {
   } else if (pathname.startsWith("/pages/")) {
     content = <PublicPage slug={decodeURIComponent(pathname.slice(7))} />;
   } else if (found) {
-    content = <Catalog home={home} search={search} />;
+    content = home ? <HomePage /> : <Catalog home={false} search={search} />;
   } else {
     content = (
       <div className="sf-message">
@@ -870,38 +855,7 @@ export default function Storefront() {
 
   return (
     <StoreLayout>
-      {home && (
-        <div className="bn-hero-wide">
-          <Promotions placement="hero" />
-        </div>
-      )}
-      <main id="sf-main" className="sf-container">
-        {home && (
-          <>
-            <CategoryStrip />
-            <Promotions placement="tiles" />
-          </>
-        )}
-
-        {content}
-
-        {home && (
-          <div className="sf-bottom-banner">
-            <div>
-              <span className="sf-overline">
-                انتخاب خوب، از شناخت شروع می‌شود
-              </span>
-              <h2>قبل از انتخاب، جزئیات را ببین.</h2>
-              <p>مشخصات فنی، تصاویر و تنوع‌های هر محصول را یک‌جا بررسی کن.</p>
-            </div>
-
-            <a href="/products">
-              شروع جست‌وجو
-              <Icon name="arrow" />
-            </a>
-          </div>
-        )}
-      </main>
+      <main id="sf-main" className="sf-container">{content}</main>
     </StoreLayout>
   );
 }

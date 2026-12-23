@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import "./banners.css";
 
 
-export function BannerCard({ banner, eager = false }) {
+export function BannerCard({ banner, eager = false, onFailure }) {
   const videoRef = useRef(null);
   const [paused, setPaused] = useState(true);
 
@@ -72,6 +72,7 @@ export function BannerCard({ banner, eager = false }) {
     <video
       ref={videoRef}
       key={video}
+      onError={onFailure}
       src={video}
       poster={image || undefined}
       muted
@@ -84,6 +85,7 @@ export function BannerCard({ banner, eager = false }) {
     />
   ) : (
     <img
+      onError={onFailure}
       src={image}
       alt={label}
       loading={eager ? "eager" : "lazy"}
@@ -201,7 +203,7 @@ function useBannerFeed() {
   return data;
 }
 
-function BannerSlider({ rows }) {
+function BannerSlider({ rows, onFailure }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [interacting, setInteracting] = useState(false);
@@ -261,6 +263,7 @@ function BannerSlider({ rows }) {
       <BannerCard
         key={rows[current].id}
         banner={rows[current]}
+        onFailure={onFailure}
         eager
       />
 
@@ -311,7 +314,32 @@ function BannerSlider({ rows }) {
 
 export function Promotions({ placement }) {
   const data = useBannerFeed();
-  const rows = data[placement] || [];
+  return <Placement placement={placement} rows={data[placement] || []} />;
+}
+
+function mediaKey(row) {
+  return row.media_type === "video"
+    ? row.video_url || row.mobile_video_url
+    : row.image_url || row.mobile_image_url;
+}
+
+export function HomeBanners({ children }) {
+  const data = useBannerFeed();
+  const [failed, setFailed] = useState([]);
+  const hero = (data.hero || []).filter(row => mediaKey(row) && !failed.includes(mediaKey(row)));
+  function markFailed(event) {
+    const file = event.currentTarget.getAttribute("src");
+    const row = hero.find(item => [item.image_url, item.mobile_image_url, item.video_url, item.mobile_video_url].includes(file));
+    if (row) setFailed(previous => [...previous, mediaKey(row)]);
+  }
+  return children({
+    hero: hero.length ? <BannerSlider rows={hero} onFailure={markFailed} /> : null,
+    tiles: data.tiles?.length ? <Placement placement="tiles" rows={data.tiles} /> : null,
+    bottom: data.bottom?.length ? <Placement placement="bottom" rows={data.bottom} /> : null,
+  });
+}
+
+function Placement({ placement, rows }) {
 
   if (!rows.length) return null;
 
