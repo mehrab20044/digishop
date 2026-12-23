@@ -1,3 +1,8 @@
+import StoreMark from "./appearance/StoreMark";
+import "./storefront/navigation.css";
+import StoreSearch from "./storefront/StoreSearch";
+import MobileNav from "./storefront/MobileNav";
+import HubIcon from "./customer-hub/Icons";
 import "./appearance/design-system.css";
 import CategoryDirectory from "./storefront/CategoryDirectory";
 import VariantPicker from "./attributes/VariantPicker";
@@ -183,39 +188,13 @@ function Header({ search }) {
       <header className="sf-header">
         <div className="sf-container sf-header-main">
           <a className="sf-brand" href="/" aria-label="دیجی‌شاپ، صفحهٔ اصلی">
-            <span className="sf-brand-symbol">
-              D<span />
-            </span>
+            <StoreMark />
             <span>
               دیجی‌شاپ<small>DIGISHOP</small>
             </span>
           </a>
-          <form
-            key={search}
-            className="sf-search"
-            action="/products"
-            method="get"
-            role="search"
-            onSubmit={(event) => {
-              event.preventDefault();
-
-              const params = new URLSearchParams(
-                new FormData(event.currentTarget),
-              );
-
-              navigateStore(`/products?${params}`);
-            }}
-          >
-            <Icon name="search" />
-            <input
-              name="search"
-              aria-label="جست‌وجوی محصول"
-              placeholder="دنبال چه محصولی می‌گردی؟"
-              defaultValue={search}
-              maxLength={150}
-            />
-            <button type="submit">جست‌وجو</button>
-          </form>
+          <StoreSearch key={search} search={search}><Icon name="search" /></StoreSearch>
+          <a className="ds-favorites" href="/account?tab=favorites" aria-label="علاقه‌مندی‌ها"><HubIcon name="heart" /></a>
           <StoreCustomerLink />
           <CartBadge />
         </div>
@@ -227,7 +206,7 @@ function Header({ search }) {
           <a href="/products">همهٔ محصولات</a>
           <a href="/products?in_stock=true">کالاهای موجود</a>
           <a href="/products?ordering=-created_at">جدیدترین‌ها</a>
-          <a href="/orders">سفارش‌های من</a>
+          <a href="/orders" className="ds-orders"><HubIcon name="orders" size={18} /> پیگیری سفارش</a>
         </nav>
       </header>
     </>
@@ -981,6 +960,7 @@ function ThemedShell({ children, preview, linksOverride }) {
       {children}
 
       <StoreFooter linksOverride={linksOverride} />
+      <MobileNav />
     </div>
   );
 }

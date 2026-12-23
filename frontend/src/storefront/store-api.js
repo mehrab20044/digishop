@@ -11,6 +11,11 @@ export function money(value) {
   return Number.isFinite(amount) ? `${number(amount)} ${PRICE_UNIT}` : 'قیمت در دسترس نیست';
 }
 
+export function productPrice(product) {
+  const variable = new Set(product.variants?.map(item => item.price)).size > 1;
+  return (variable && product.effective_price != null ? "از " : "") + money(product.effective_price);
+}
+
 export function safeImage(value) {
   if (typeof value !== 'string' || !value) return null;
   try {

@@ -48,7 +48,8 @@ export default function CategoryMenu() {
   const flat = flattenCategoryTree(roots);
   const byId = new Map(flat.map((row) => [row.id, row]));
 
-  const desktopRoot = byId.get(rootId) || byId.get(roots[0]?.id);
+  const firstRoot = roots.find(root => root.is_home_featured) || roots[0];
+  const desktopRoot = byId.get(rootId) || byId.get(firstRoot?.id);
 
   const mobileCurrent = byId.get(mobilePath.at(-1));
   const mobileRows = mobileCurrent?.children || roots;
@@ -65,7 +66,8 @@ export default function CategoryMenu() {
 
   function close(restoreFocus = false) {
     setOpen(false);
-
+    setQuery("");
+    setMobilePath([]);
     if (restoreFocus) trigger.current?.focus();
   }
 
@@ -84,17 +86,18 @@ export default function CategoryMenu() {
   useEffect(() => {
     if (!open) return;
 
+    const document = host.current.ownerDocument;
+    const window = document.defaultView;
     function outside(event) {
       if (!host.current?.contains(event.target)) {
-        setOpen(false);
+        close();
       }
     }
 
     function onKeyDown(event) {
       if (event.key === "Escape") {
         event.preventDefault();
-        setOpen(false);
-        trigger.current?.focus();
+        close(true);
       }
     }
 
@@ -115,7 +118,7 @@ export default function CategoryMenu() {
       element.style.setProperty("--dg-space", `${available}px`);
     }
 
-    const frame = requestAnimationFrame(() => {
+    const frame = window.requestAnimationFrame(() => {
       updateHeight();
 
       if (focusSearch.current) {
@@ -124,13 +127,15 @@ export default function CategoryMenu() {
       }
     });
 
+    document.addEventListener("focusin", outside);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", onKeyDown);
     window.addEventListener("resize", updateHeight);
     window.visualViewport?.addEventListener("resize", updateHeight);
 
     return () => {
-      cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener("focusin", outside);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", updateHeight);
@@ -263,6 +268,8 @@ export default function CategoryMenu() {
                       className={desktopRoot?.id === root.id ? "is-active" : ""}
                       aria-pressed={desktopRoot?.id === root.id}
 
+                      onMouseEnter={() => setRootId(root.id)}
+                      onFocus={() => setRootId(root.id)}
                       onClick={() => setRootId(root.id)}
                     >
                       <CategoryPicture category={root} />
@@ -326,12 +333,16 @@ export default function CategoryMenu() {
                         ))}
                       </div>
 
-                      {!desktopRoot.children?.length && (
-                        <p className="dg-empty">
-                          برای دیدن کالاها، «همهٔ محصولات این دسته» را انتخاب
-                          کن.
-                        </p>
-                      )}
+                      <div className="ds-shortcuts">
+                        <strong>خرید در {desktopRoot.name}</strong>
+                        {[
+                          ["in_stock=true", "فقط موجودها"],
+                          ["ordering=effective_price", "ارزان‌ترین‌ها"],
+                          ["ordering=-created_at", "تازه‌ترین‌ها"],
+                        ].map(([filter, title]) =>
+                          <a key={filter} href={categoryLink(filter, desktopRoot)}>{title} <span>←</span></a>
+                        )}
+                      </div>
                     </>
                   )}
                 </div>
@@ -395,7 +406,7 @@ export default function CategoryMenu() {
 
           <div className="dg-panel-footer">
             <a href="/categories">همهٔ دسته‌بندی‌ها ←</a>
-            <span>انتخاب دسته، پیدا کردن سریع‌تر کالا</span>
+            <span>برای بستن منو کلید Esc را بزنید</span>
           </div>
         </section>
       )}

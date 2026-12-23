@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import StoreMark from "../appearance/StoreMark";
+import { useEffect, useRef, useState } from "react";
 import HubIcon from "../customer-hub/Icons";
 import { readBootstrap } from "../appearance/theme";
 import "./store-footer.css";
@@ -23,13 +24,14 @@ function Link({ row }) {
   return href ? <a href={href}>{row.title}</a> : null;
 }
 export default function StoreFooter({ linksOverride }) {
+  const footer = useRef(null);
   const [config, setConfig] = useState(FALLBACK);
   const [pages, setPages] = useState(() => readBootstrap()?.links || []);
   const [mobile, setMobile] = useState(false);
   const [expanded, setExpanded] = useState([]);
 
   useEffect(() => {
-    const query = window.matchMedia("(max-width: 640px)");
+    const query = footer.current.ownerDocument.defaultView.matchMedia("(max-width: 640px)");
     const update = () => setMobile(query.matches);
     update();
     query.addEventListener("change", update);
@@ -66,21 +68,23 @@ export default function StoreFooter({ linksOverride }) {
       ? previous.filter(value => value !== index) : [...previous, index]);
   }
   function backToTop() {
+    const document = footer.current.ownerDocument;
+    const window = document.defaultView;
     window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-    document.getElementById("sf-main")?.focus({ preventScroll: true });
+    document.querySelector(".sf-header .sf-brand")?.focus({ preventScroll: true });
   }
 
-  return <footer className="store-footer-v2" aria-label="پایین صفحهٔ فروشگاه">
-    <div className="sf-container">
+  return <footer ref={footer} className="store-footer-v2" aria-label="پایین صفحهٔ فروشگاه">
       {config.services?.length > 0 && <div className="footer-v2-services">
         {config.services.map((service, index) => <div key={index}>
           <HubIcon name={service.icon} size={32}/>
           <strong>{service.title}</strong><span>{service.text}</span>
         </div>)}
       </div>}
+    <div className="sf-container">
       <div className="footer-v2-heading">
         <div className="footer-v2-brand">
-          <a href="/" aria-label={`${config.name}، صفحه اصلی`}>{config.name}</a>
+          <a href="/" aria-label={`${config.name}، صفحه اصلی`}><StoreMark />{config.name}</a>
           {config.description && <p>{config.description}</p>}
         </div>
         <button type="button" className="footer-v2-top" aria-label="بازگشت به بالای صفحه" onClick={backToTop}>
