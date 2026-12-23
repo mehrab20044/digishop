@@ -107,3 +107,8 @@ if settings.DEBUG:
 
 # DigiShop cart routes
 urlpatterns += [path("api/v1/cart/", include("cart.urls"))]
+
+
+handler403 = "cms.views.forbidden"
+handler404 = "cms.views.not_found"
+handler500 = "cms.views.server_error"

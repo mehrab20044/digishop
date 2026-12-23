@@ -1,3 +1,4 @@
+import { sendStoreError } from "./store-error.js";
 const prefix = "/products/category/";
 export default function categorySEO(backend) {
   async function resolve(url) {
@@ -18,11 +19,11 @@ export default function categorySEO(backend) {
         if ((!url.pathname.startsWith(prefix) && !legacy) || !["GET", "HEAD"].includes(req.method)) return next();
         try {
           const data = await resolve(url);
-          if (!data) { res.statusCode = 404; res.setHeader("Content-Type", "text/html; charset=utf-8"); return res.end('<html lang="fa" dir="rtl"><title>دسته پیدا نشد</title><h1>دسته‌بندی پیدا نشد</h1><a href="/products">محصولات</a></html>'); }
+          if (!data) return sendStoreError(req, res, 404, "دسته‌بندی پیدا نشد");
           if (legacy) url.searchParams.delete("category");
           if (url.pathname !== data.url) { res.statusCode = 301; res.setHeader("Location", data.url + url.search); return res.end(); }
           next();
-        } catch { res.statusCode = 503; res.end("Category service temporarily unavailable"); }
+        } catch { sendStoreError(req, res, 503); }
       });
     },
     async transformIndexHtml(html, context) {

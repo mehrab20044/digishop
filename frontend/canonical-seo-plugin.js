@@ -1,3 +1,5 @@
+import process from "node:process";
+import { sendStoreError } from "./store-error.js";
 const escape = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -58,14 +60,7 @@ export default function canonicalSEO(backend) {
           res.setHeader("X-Robots-Tag", data.robots);
           next();
         } catch (error) {
-          res.statusCode = error.status === 404 ? 404 : 503;
-          res.setHeader("X-Robots-Tag", "noindex, nofollow");
-          res.setHeader("Content-Type", "text/plain; charset=utf-8");
-          res.end(
-            error.status === 404
-              ? "صفحه پیدا نشد"
-              : "SEO service temporarily unavailable",
-          );
+          sendStoreError(req, res, error.status === 404 ? 404 : 503);
         }
       });
     },

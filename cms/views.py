@@ -22,7 +22,9 @@ def published_pages():
 
 @require_safe
 def page_view(request, slug):
-    page = get_object_or_404(published_pages(), slug=slug)
+    page = published_pages().filter(slug=slug).first()
+    if page is None:
+        return store_error(request, 404)
     url = "/pages/" + quote(page.slug, safe="")
     if quote(request.path, safe="/%") != url:
         return HttpResponsePermanentRedirect(url)
@@ -109,7 +111,9 @@ def page_payload(page):
         for block in document["blocks"]
         if block["data"].get("image_url")
     }
+    footer = footer_data()["config"] if document.get("layout") == "contact" else {}
     return {
+        "contact": {key: footer.get(key, "") for key in ("phone", "email", "address", "hours")},
         "page": document,
         "images": images,
         "theme": theme_document(get_theme().published),
@@ -174,3 +178,45 @@ def banner_feed(request):
     response = JsonResponse(public_banners())
     response["Cache-Control"] = "no-store"
     return response
+
+
+def store_error(request, status):
+    title, message = {
+        403: ("دسترسی محدود است", "حساب شما به این بخش دسترسی ندارد."),
+        404: ("صفحه پیدا نشد", "ممکن است نشانی صفحه تغییر کرده یا صفحه حذف شده باشد."),
+        500: ("فروشگاه موقتاً در دسترس نیست", "کمی بعد دوباره تلاش کنید."),
+    }[status]
+    response = render(request, "cms/error.html", {
+        "status": status, "title": title, "message": message,
+        "code": str(status).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")),
+    }, status=status)
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+def storefront_request(request):
+    return request.accepts("text/html") and not request.path.startswith(
+        ("/api/", "/products/api/", "/admin/", "/media/", "/static/")
+    )
+
+
+def not_found(request, exception):
+    from django.views.defaults import page_not_found
+    if storefront_request(request):
+        return store_error(request, 404)
+    return page_not_found(request, exception)
+
+
+def forbidden(request, exception):
+    from django.views.defaults import permission_denied
+    if storefront_request(request):
+        return store_error(request, 403)
+    return permission_denied(request, exception)
+
+
+def server_error(request):
+    from django.views.defaults import server_error as default_error
+    if storefront_request(request):
+        return store_error(request, 500)
+    return default_error(request)

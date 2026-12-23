@@ -1,3 +1,4 @@
+import StoreError from "./pages/StoreError";
 import useStore from "./storefront/useStore";
 import ProductContent from "./storefront/ProductContent";
 import StoreMark from "./appearance/StoreMark";
@@ -109,18 +110,6 @@ function Icon({ name, size = 22, ...props }) {
   );
 }
 
-function Failure({ error, retry }) {
-  return (
-    <div className="sf-message" role="alert">
-      <h2>اطلاعات دریافت نشد</h2>
-      <p>{error.message}</p>
-      <button className="sf-button" onClick={retry}>
-        تلاش دوباره
-      </button>
-    </div>
-  );
-}
-
 function ProductImage({ src, name, eager = false }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed)
@@ -177,7 +166,7 @@ function HomePage() {
     <StoreHome
       products={Array.isArray(list.data) ? list.data : list.data?.results || []}
       loading={!list.data && !list.error}
-      failure={list.error && <Failure error={list.error} retry={list.retry} />}
+      failure={list.error && <StoreError heading="h2" error={list.error} retry={list.retry} />}
       Card={ProductCard}
     />
   );
@@ -301,7 +290,7 @@ function Catalog({ search }) {
         </div>
       )}
       {list.error ? (
-        <Failure error={list.error} retry={list.retry} />
+        <StoreError heading="h2" error={list.error} retry={list.retry} />
       ) : !list.data ? (
         <Skeletons />
       ) : rows.length === 0 ? (
@@ -344,7 +333,7 @@ function Catalog({ search }) {
 function ProductDetail({ id }) {
   const result = useStore(`products/${id}/`);
   if (result.error)
-    return <Failure error={result.error} retry={result.retry} />;
+    return <StoreError subject="محصول" error={result.error} retry={result.retry} />;
   if (!result.data)
     return (
       <div className="sf-message" role="status">
@@ -445,18 +434,19 @@ export default function Storefront() {
       />
     );
   } else if (pathname.startsWith("/pages/")) {
-    content = <PublicPage slug={decodeURIComponent(pathname.slice(7))} />;
+    let slug;
+    try {
+      slug = decodeURIComponent(pathname.slice(7)).replace(/\/$/, "");
+    } catch {
+      slug = "";
+    }
+    content = slug && !slug.includes("/")
+      ? <PublicPage key={slug} slug={slug} />
+      : <StoreError error={{ status: 404 }} />;
   } else if (found) {
     content = home ? <HomePage /> : <Catalog search={search} />;
   } else {
-    content = (
-      <div className="sf-message">
-        <h1>صفحه پیدا نشد</h1>
-        <a className="sf-button" href="/">
-          بازگشت به فروشگاه
-        </a>
-      </div>
-    );
+    content = <StoreError error={{ status: 404 }} />;
   }
 
   return (

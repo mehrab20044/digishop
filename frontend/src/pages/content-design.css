@@ -1,0 +1,77 @@
+.pb-document.pb-reader {
+  --ink:var(--store-text,#102d2b);
+  --paper:var(--store-bg,#fff);
+  --wash:var(--store-surface,#e1f3eb);
+  --edge:1px solid color-mix(in srgb,var(--ink) 15%,transparent);
+  --round:var(--store-radius,20px);
+  --link:var(--store-link,#006657);
+  max-width:1160px;
+  padding:24px 0 64px;
+  color:var(--ink);
+  container-type:inline-size;
+}
+.pb-reader.pb-layout-faq,.pb-reader.pb-layout-simple { max-width:880px }
+.pb-reader .pb-breadcrumb { color:inherit; flex-wrap:wrap; margin-bottom:22px }
+.pb-reader .pb-breadcrumb a,.pb-info a,.pb-count button { color:var(--link); font-weight:700 }
+.pb-reader a:hover:not(.pb-button),.pb-count button:hover { text-decoration:underline }
+.pb-heading,.pb-count,.pb-info a { display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap }
+.pb-heading { margin-bottom:24px }
+.pb-reader .pb-page-title { margin:0; font-size:clamp(25px,4cqi,38px) }
+.pb-page-title::before { content:""; display:inline-block; width:.32em; height:.86em; background:var(--store-primary,#006657); margin-left:.36em; border-radius:var(--control-radius,6px); transform:skew(-12deg); vertical-align:middle }
+.pb-reader .pb-hero,.pb-info,.pb-failure { background:var(--wash); border:0; border-radius:var(--round); padding:clamp(22px,5cqi,56px); margin:0 }
+.pb-reader .pb-hero h2 { font-size:clamp(24px,3.8cqi,42px); text-wrap:balance }
+.pb-reader .pb-prose { color:inherit; line-height:2.2; margin:0; max-width:78ch }
+.pb-align-center .pb-prose { margin-inline:auto }
+.pb-reader .pb-buttons { gap:10px }
+.pb-reader .pb-hero .pb-buttons { margin-top:24px }
+.pb-reader.pb-document .pb-button { background:var(--store-primary,#006657); border-color:var(--store-primary,#006657); color:var(--store-button-text,#fff); border-radius:var(--control-radius,12px); padding:10px 19px; font-size:14px }
+.pb-reader.pb-document .pb-button-outline { background:var(--paper); color:var(--link); border:var(--edge) }
+.pb-sections { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); align-content:start }
+.pb-reader .pb-text,.pb-question,.pb-search { background:var(--paper); border:var(--edge); border-radius:var(--round); padding:clamp(18px,3cqi,32px); scroll-margin-top:155px }
+.pb-reader .pb-text h2,.pb-info h2 { font-size:19px; margin:0 0 10px }
+.pb-index { display:inline-grid; place-items:center; font-weight:850; background:var(--store-accent,#cefa79); color:var(--store-on-accent,#102d2b); border-radius:50%; width:40px; height:40px; margin-bottom:16px }
+.pb-layout-about .pb-sections { grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr)) }
+.pb-layout-about .pb-sections > :not(.pb-text),.pb-layout-about .pb-text:only-of-type { grid-column:1/-1 }
+.pb-orbit { width:min(80%,275px); aspect-ratio:1; justify-self:center; display:grid; place-items:center; border-radius:50%; background:var(--paper); position:relative; box-shadow:0 0 0 16px color-mix(in srgb,var(--paper) 40%,transparent) }
+.pb-orbit::after { content:""; position:absolute; inset:-12%; border-radius:50%; border:var(--edge); background:radial-gradient(circle at 50% 4%,var(--store-primary,#006657) 3%,transparent 3.3%),radial-gradient(circle at 50% 94%,var(--store-accent,#cefa79) 5%,transparent 5.3%); transform:rotate(38deg) }
+.sf-themed.sf-studio .pb-orbit .store-mark,.pb-orbit img.store-mark { width:56%; height:56%; object-fit:contain; border-radius:0 }
+.pb-orbit span.store-mark { width:56%; height:56%; mask:url("../appearance/digishop-mark.svg") center/contain no-repeat; background:var(--link) }
+.pb-search { padding:0 16px; display:flex; align-items:center; gap:8px; width:min(100%,410px); border-radius:var(--control-radius,12px) }
+.pb-search input { font:inherit; color:inherit; background:none; border:none; width:100%; min-width:0; min-height:52px }
+.pb-search:focus-within,.pb-reader .pb-text:target { outline:2px solid var(--link); outline-offset:3px }
+.pb-count { min-height:44px; margin-bottom:12px; font-size:14px }
+.pb-count button { background:none; border:0; cursor:pointer; min-height:44px }
+.pb-layout-faq .pb-sections { gap:10px }
+.pb-question { padding:0 20px }
+.pb-question summary { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:16px 0; cursor:pointer; font-weight:750; list-style:none }
+.pb-question summary::-webkit-details-marker { display:none }
+.pb-question summary::after { content:"+"; display:grid; place-items:center; flex:none; width:32px; height:32px; font:22px/1 system-ui; border-radius:50%; background:var(--wash) }
+.pb-question[open] summary::after { transform:rotate(45deg); background:var(--store-accent,#cefa79); color:var(--store-on-accent,#102d2b) }
+.pb-question[open] { border-color:var(--link) }
+.pb-question .pb-prose { padding-bottom:22px }
+.pb-split { display:grid; grid-template-columns:minmax(240px,30%) minmax(0,1fr); gap:24px; align-items:start }
+.pb-info { padding:24px; position:sticky; top:150px; max-height:calc(100dvh - 175px); overflow:auto }
+.pb-info a { padding:11px 0; border-top:var(--edge); font-size:14px }
+.pb-info p { margin:8px 0 }
+.pb-reader .pb-button-section { padding:8px 0 }
+.pb-failure { text-align:center; display:grid; justify-items:center; gap:16px; margin:4vh auto; max-width:760px }
+.pb-failure strong { font:900 clamp(60px,13cqi,120px)/1 system-ui; color:var(--link) }
+.pb-failure :is(h1,h2,p) { margin:0 }
+.pb-failure .pb-buttons { justify-content:center }
+@container (max-width:740px) {
+  .pb-split,.pb-reader .pb-hero { grid-template-columns:minmax(0,1fr); gap:16px }
+  .pb-info { position:static; max-height:none; padding:18px }
+  .pb-orbit { width:125px; margin-block:20px; grid-row:1 }
+  .pb-heading,.pb-search { width:100% }
+  .pb-reader .pb-buttons .pb-button { flex:1 1 auto }
+  .pb-question { padding-inline:15px }
+  .pb-reader .pb-prose,.pb-question summary { font-size:14px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  [data-motion="expressive"] .pb-orbit::after { animation:pb-turn 24s linear infinite }
+  [data-motion="expressive"] .pb-question[open] p,[data-motion="expressive"] .pb-sections { animation:pb-enter .36s var(--ease-out) }
+  [data-motion="expressive"] .pb-reader :is(.pb-button,.pb-question summary::after) { transition:transform .24s var(--ease-out) }
+  [data-motion="expressive"] .pb-reader .pb-button:hover { transform:translateY(-3px) }
+}
+@keyframes pb-turn { to { transform:rotate(398deg) } }
+@keyframes pb-enter { from { opacity:0; transform:translateY(8px) } }
