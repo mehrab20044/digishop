@@ -105,15 +105,14 @@ export default function CategoryDirectory() {
       </nav>
       <div className="cat-directory-heading">
         <div>
-          <span className="sf-overline">از دستهٔ اصلی تا انتخاب دقیق‌تر</span>
+          <a className="cat-browse" href="/products">دیدن همهٔ محصولات ←</a>
           <h1 id="cat-directory-title">همهٔ دسته‌بندی‌ها</h1>
           <p>
-            برای دیدن محصولات، نام دسته را بزنید؛ برای بازکردن زیرشاخه‌ها، دکمهٔ
-            + را انتخاب کنید.
+            یک دسته را انتخاب کنید یا با دکمهٔ + زیردسته‌هایش را ببینید.
           </p>
         </div>
         <label>
-          <span>پیداکردن دسته</span>
+          <span>جست‌وجو در دسته‌ها</span>
           <input
             type="search"
             value={search}
@@ -136,7 +135,7 @@ export default function CategoryDirectory() {
         </div>
       )}
       {data && !roots.length && (
-        <div className="sf-message">
+        <div className="sf-message" role="status">
           <h2>{query ? "دسته‌ای پیدا نشد" : "هنوز دسته‌ای ثبت نشده است"}</h2>
           {query && (
             <button
@@ -149,6 +148,9 @@ export default function CategoryDirectory() {
           )}
         </div>
       )}
+      {query && roots.length > 0 && <p role="status" className="cat-match">
+        {roots.length.toLocaleString("fa")} دستهٔ اصلی با این جست‌وجو مطابقت دارد.
+      </p>}
       {roots.length > 0 && (
         <ul className="cat-directory-grid">
           {roots.map((node) => (

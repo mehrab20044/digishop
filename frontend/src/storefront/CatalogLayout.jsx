@@ -55,20 +55,25 @@ function FilterForm({ filters, categories, close }) {
   }));
   const [term, setTerm] = useState("");
   const [error, setError] = useState("");
+  const priceStart = useRef(null);
+  const priceEnd = useRef(null);
   const set = patch => { setDraft(previous => ({...previous, ...patch})); setError(""); };
   const visible = categories.filter(c => normalizeCategory(c.name).includes(normalizeCategory(term)));
   function submit(e) {
     e.preventDefault();
     const min = digits(draft.min), max = digits(draft.max);
     if (draft.ids.length > 10) {
-      setError("حداکثر ۱۰ دسته را انتخاب کن.");
+      setError("حداکثر ۱۰ دسته را انتخاب کنید.");
       return;
     }
     if (![min,max].every(value => /^\d{0,15}$/.test(value))) {
-      setError("قیمت را با عدد مثبت و حداکثر ۱۵ رقم وارد کن.");
+      const invalid = /^\d{0,15}$/.test(min) ? priceEnd : priceStart;
+      invalid.current.focus();
+      setError("قیمت را با عدد مثبت و حداکثر ۱۵ رقم وارد کنید.");
       return;
     }
     if (min && max && Number(min) > Number(max)) {
+      priceEnd.current.focus();
       setError("حداقل قیمت باید کمتر از سقف قیمت یا برابر با آن باشد.");
       return;
     }
@@ -95,7 +100,7 @@ function FilterForm({ filters, categories, close }) {
         <legend>محدوده قیمت <small>({PRICE_UNIT})</small></legend>
         {["min","max"].map(key => <label className="cf-amount" key={key}>
           <span>{key === "min" ? "از" : "تا"}</span>
-          <input inputMode="numeric" dir="ltr" placeholder={key === "min" ? "حداقل" : "حداکثر"}
+          <input ref={key === "min" ? priceStart : priceEnd} inputMode="numeric" dir="ltr" placeholder={key === "min" ? "حداقل" : "حداکثر"}
             aria-label={key === "min" ? "حداقل قیمت" : "حداکثر قیمت"}
             value={draft[key]} maxLength={21}
             onChange={e => set({[key]: e.target.value})}
@@ -141,8 +146,8 @@ function FilterSheet({ close, ...props }) {
   }, []);
   return <dialog className="cf-sheet" ref={ref} aria-label="فیلترهای محصولات"
     onClose={event => { if (!event.currentTarget.open) close(); }}
-    onClick={event => { if (event.target === event.currentTarget) close(); }}>
-    <FilterForm {...props} close={close} />
+    onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+    <FilterForm {...props} close={() => ref.current.close()} />
   </dialog>;
 }
 
@@ -166,7 +171,7 @@ export default function CatalogLayout({ search, categories, count, children }) {
     <CategoryBrowser search={search} />
     <div className="cf-heading">
       <h1>{filters.search ? "نتایج جست‌وجوی «" + filters.search + "»" :
-        heading || (ids.length ? "کالاهای انتخابی" : "همه محصولات")}</h1>
+        heading || (ids.length ? "کالاهای انتخابی" : "همهٔ محصولات")}</h1>
       <span role="status">{count == null ? "در حال دریافت…" : number(count) + " محصول"}</span>
     </div>
     <div className="cf-layout">

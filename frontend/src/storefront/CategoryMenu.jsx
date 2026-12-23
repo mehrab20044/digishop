@@ -149,6 +149,7 @@ export default function CategoryMenu() {
         ref={trigger}
         type="button"
         className={`dg-trigger ${open ? "is-open" : ""}`}
+        aria-label="دسته‌بندی کالاها"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => (open ? close() : show())}

@@ -47,6 +47,7 @@ function go(href) {
   window.history.pushState(null, "", href);
   window.dispatchEvent(new Event("customer-hub:navigate"));
   window.scrollTo({ top: 0, behavior: "instant" });
+  requestAnimationFrame(() => document.getElementById("sf-main")?.focus({ preventScroll: true }));
 }
 function HubLink({ href, children, ...props }) {
   return (
@@ -837,7 +838,7 @@ export default function CustomerHub() {
   }
   if (!user)
     return (
-      <main id="sf-main" className="sf-container ch-page hub-space">
+      <main id="sf-main" tabIndex={-1} className="sf-container ch-page hub-space">
         <LoadState
           error={error ? new Error(error) : null}
           retry={() => setAttempt((v) => v + 1)}
@@ -875,7 +876,7 @@ export default function CustomerHub() {
     [user.first_name, user.last_name].filter(Boolean).join(" ") ||
     "کاربر فروشگاه";
   return (
-    <main id="sf-main" className="sf-container ch-page hub-space">
+    <main id="sf-main" tabIndex={-1} className="sf-container ch-page hub-space">
       <nav className="ch-breadcrumb" aria-label="مسیر حساب">
         <a href="/">فروشگاه</a>
         <span> / </span>

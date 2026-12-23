@@ -59,7 +59,10 @@ export default function ProductGallery({ product, ImageView }) {
         <ImageView src={item.image} name="" />
       </button>)}</div>}
     {(product.gallery_description_html || product.gallery_description) &&
-      <RichContent html={product.gallery_description_html} plainText={product.gallery_description}/>}
+      <details className="pd-caption">
+        <summary>دربارهٔ تصاویر محصول</summary>
+        <RichContent html={product.gallery_description_html} plainText={product.gallery_description}/>
+      </details>}
     <dialog className="pd-light" ref={modal} aria-label="نمای بزرگ تصویر" onClose={()=>{setOpen(false);setZoom(false);}} {...swipe}>
       <div><button aria-label="بستن تصویر" onClick={()=>modal.current.close()}>×</button>{controls}</div>
       <div className="pd-scroll" key={index}>

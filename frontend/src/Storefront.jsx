@@ -49,6 +49,7 @@ import "./storefront/home.css";
 import "./storefront/catalog.css";
 import "./orders/purchase.css";
 import "./customer-hub/account.css";
+import "./appearance/store-polish.css";
 
 function Icon({ name, size = 22, ...props }) {
   const paths = {
@@ -150,7 +151,7 @@ function Header({ search }) {
           aria-label="منوی فروشگاه"
         >
           <CategoryMenu />
-          <a href="/products">همهٔ محصولات</a>
+          <a href="/products" aria-label="همهٔ محصولات"><span><span className="ds-all-prefix">همهٔ </span>محصولات</span></a>
           <a href="/products?in_stock=true">کالاهای موجود</a>
           <a href="/products?ordering=-created_at">جدیدترین‌ها</a>
           <a href="/orders" className="ds-orders"><HubIcon name="orders" size={18} /> پیگیری سفارش</a>
@@ -189,7 +190,7 @@ function ProductCard({ product, preview = false }) {
   const image = cover(product);
   return (
     <article className="sf-product-card cf-card">
-      <a href={`/products/${product.id}`} className="sf-product-link">
+      <a href={`/products/${product.id}`} className="sf-product-link" aria-label={product.name + "، " + (product.is_available ? productPrice(product) : "ناموجود")}>
         <div className="sf-product-image">
           <span
             className={`sf-stock ${product.is_available ? "" : "sf-unavailable"}`}
@@ -203,7 +204,7 @@ function ProductCard({ product, preview = false }) {
             {product.category?.name || product.brand?.name || "دیجی‌شاپ"}
             {models > 1 && <small>{number(models)} مدل</small>}
           </span>
-          <h3>{product.name}</h3>
+          <h3><bdi>{product.name}</bdi></h3>
           <p>
             {product.short_description ||
               product.category?.name ||
@@ -294,10 +295,10 @@ function Catalog({ search }) {
       ) : !list.data ? (
         <Skeletons />
       ) : rows.length === 0 ? (
-        <div className="sf-message">
+        <div className="sf-message" role="status">
           <Icon name="search" size={36} />
           <h2>محصولی پیدا نشد</h2>
-          <p>جست‌وجو یا فیلترها را تغییر بده.</p>
+          <p>عبارت کوتاه‌تری جست‌وجو کنید یا یکی از فیلترها را بردارید.</p>
           <a className="sf-button" href="/products">
             دیدن همهٔ محصولات
           </a>
@@ -451,7 +452,7 @@ export default function Storefront() {
 
   return (
     <StoreLayout>
-      <main id="sf-main" className="sf-container">{content}</main>
+      <main id="sf-main" tabIndex={-1} className="sf-container">{content}</main>
     </StoreLayout>
   );
 }

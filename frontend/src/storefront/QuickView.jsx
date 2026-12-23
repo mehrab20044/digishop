@@ -16,11 +16,11 @@ export default function QuickView({ product, close }) {
   }, []);
   return <dialog className="cf-quick" ref={ref} aria-label="مشاهده سریع محصول"
     onClose={event => { if (!event.currentTarget.open) close(); }}
-    onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
     <div className="cq-body">
       <div className="cf-top">
         <strong>مشاهده سریع</strong>
-        <button type="button" className="cf-close" aria-label="بستن محصول" onClick={close}>×</button>
+        <button type="button" className="cf-close" aria-label="بستن محصول" onClick={() => ref.current.close()}>×</button>
       </div>
       <div className="cq-main">
         <div className="cq-image">

@@ -21,9 +21,22 @@ export default function ProductContent({ product:p, ImageView }) {
   const buy = useRef(null);
   const [dock,setDock] = useState(false);
   useEffect(()=>{
-    const observer = new IntersectionObserver(([entry])=>setDock(!entry.isIntersecting), {rootMargin:"0px 0px -110px"});
-    observer.observe(buy.current);
-    if (location.hash === "#reviews") document.getElementById("reviews")?.scrollIntoView();
+    const action = buy.current;
+    const footer = action.closest(".sf-root")?.querySelector("footer");
+    let buying = true;
+    let atFooter = false;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target === action) buying = entry.isIntersecting;
+        if (entry.target === footer) atFooter = entry.isIntersecting;
+      }
+      setDock(!buying && !atFooter);
+    }, {rootMargin:"0px 0px -110px"});
+    observer.observe(action);
+    if (footer) observer.observe(footer);
+    if (["#reviews", "#intro", "#specs", "#choose", "#purchase"].includes(location.hash)) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
     return ()=>observer.disconnect();
   },[]);
   const specs = (p.attribute_values || []).map(a=>[a.attribute,[a.value,a.unit].filter(Boolean).join(" ")]);
@@ -37,7 +50,7 @@ export default function ProductContent({ product:p, ImageView }) {
   const category = catalogHref("",{category:p.category?.id});
   return <div className="pd">
     <nav className="pd-crumb" aria-label="مسیر صفحه">
-      <a href="/">خانه</a> ‹ <a href="/products">محصولات</a>
+      <a href="/">فروشگاه</a> ‹ <a href="/products">محصولات</a>
       {p.category && <> ‹ <a href={category}>{p.category.name}</a></>}
       <span>‹ {p.name}</span>
     </nav>
@@ -84,7 +97,7 @@ export default function ProductContent({ product:p, ImageView }) {
         <ProductReviews id={p.id} result={reviews}/>
       </div>
     </div>
-    {dock && <div className="pd-dock">
+    {dock && p.is_available && <div className="pd-dock">
       <div><small>{selected?.label || p.name}</small><strong>{price}</strong></div>
       <a className="sf-button" href={variants.length ? "#choose" : "#purchase"}>{variants.length ? "انتخاب مدل" : "خرید محصول"}</a>
     </div>}

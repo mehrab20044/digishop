@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { HomeBanners } from "../banners/Promotions";
 import { CategoryPicture } from "./CategoryDirectory";
 import { categoryLink, flattenCategoryTree, useCategoryTree } from "./category-data";
-import { cover, number, productPrice } from "./store-api";
+import { cover, number, productPrice, PRICE_UNIT } from "./store-api";
 import { navigateStore } from "./store-navigation";
 
 // Editorial copy belongs to the sample catalog. Other stores use their own product fields.
@@ -80,7 +80,7 @@ function CategoryShelf({ products }) {
   const categories = (featured.length ? featured : tree.filter(c => byCategory.has(c.id))).slice(0, 6);
   if (!categories.length) return null;
   return <section className="home-categories">
-    <SectionTitle title="دسته‌بندی‌ها" href="/categories" label="همه دسته‌ها" />
+    <SectionTitle title="دسته‌بندی‌ها" href="/categories" label="همهٔ دسته‌ها" />
     <div className="home-shelf">
       {categories.map(category => {
         const sample = byCategory.get(category.id);
@@ -98,17 +98,17 @@ function BudgetFinder() {
   const [limit, setLimit] = useState("20000000");
   return <section className="home-budget">
     <div>
-      <h2>تا چقدر می‌خوای هزینه کنی؟</h2>
-      <p>کالاهای موجود تا سقف بودجه‌ات رو ببین.</p>
+      <h2>بودجهٔ خریدتان چقدر است؟</h2>
+      <p>کالاهای موجود تا سقف بودجهٔ انتخابی را ببینید.</p>
     </div>
     <form onSubmit={event => {
       event.preventDefault();
       navigateStore("/products?in_stock=true&max_price=" + limit + "&ordering=effective_price");
     }}>
       <select aria-label="سقف بودجه" value={limit} onChange={event => setLimit(event.target.value)}>
-        {[2,5,10,20,30,50,80].map(n => <option key={n} value={n*1000000}>{number(n)} میلیون تومان</option>)}
+        {[2,5,10,20,30,50,80].map(n => <option key={n} value={n*1000000}>{number(n)} میلیون {PRICE_UNIT}</option>)}
       </select>
-      <button type="submit">پیدا کن <Arrow /></button>
+      <button type="submit">دیدن کالاها <Arrow /></button>
     </form>
   </section>;
 }
@@ -128,7 +128,7 @@ export default function StoreHome({ products, loading, failure, Card }) {
       {tiles}
       {rows.length > 0 && <>
         <section id="products">
-          <SectionTitle title="تازه‌های دیجی‌شاپ" href="/products?ordering=-created_at" label="همه محصولات" />
+          <SectionTitle title="تازه‌های دیجی‌شاپ" href="/products?ordering=-created_at" label="همهٔ محصولات" />
           <div className="sf-products">
             {rows.map(item => <Card key={item.id} product={item} />)}
           </div>

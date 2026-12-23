@@ -70,7 +70,7 @@ export default function StoreFooter({ linksOverride }) {
   function backToTop() {
     const document = footer.current.ownerDocument;
     const window = document.defaultView;
-    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    window.scrollTo({ top: 0, behavior: footer.current.closest(".sf-root")?.dataset.uiMotion === "off" ? "instant" : "smooth" });
     document.querySelector(".sf-header .sf-brand")?.focus({ preventScroll: true });
   }
 

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useId, useEffect, useRef, useState } from "react";
 import { categoryLink, flattenCategoryTree, normalizeCategory, useCategoryTree } from "./category-data";
 import { navigateStore } from "./store-navigation";
 import { cover, getStore, productPrice } from "./store-api";
 
-function Suggestions({ query, close }) {
+function Suggestions({ query, close, id }) {
   const { data } = useCategoryTree();
   const [results, setResults] = useState(null);
   const [error, setError] = useState(false);
@@ -25,7 +25,7 @@ function Suggestions({ query, close }) {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [query]);
 
-  return <section className="ds-results" aria-label="پیشنهادهای جست‌وجو"
+  return <section id={id} className="ds-results" aria-label="پیشنهادهای جست‌وجو"
     onClick={event => { if (event.target.closest("a")) close(); }}>
     <div className="ds-result-head">
       <strong>{query ? "نتایج جست‌وجو" : "دسترسی سریع"}</strong>
@@ -34,14 +34,15 @@ function Suggestions({ query, close }) {
     <div className="ds-chips">
       {categories.map(row => <a href={categoryLink("", row)} key={row.id}>{row.name}</a>)}
       {!query && <>
-        <a href="/categories">همه دسته‌ها</a>
+        <a href="/products">همهٔ محصولات</a>
+        <a href="/categories">همهٔ دسته‌ها</a>
         <a href="/products?ordering=-created_at">جدیدترین‌ها</a>
         <a href="/products?in_stock=true">کالاهای موجود</a>
       </>}
     </div>
     <div role="status">
       {error ? "پیشنهادها در دسترس نیستند." : query.length >= 2 && (
-        !results ? "در حال جست‌وجو…" : !results.length && "محصولی پیدا نشد. نام یا مدل دیگری را امتحان کن."
+        !results ? "در حال جست‌وجو…" : !results.length && "محصولی پیدا نشد. نام یا مدل دیگری را امتحان کنید."
       )}
     </div>
     {results?.map(product => <a className="ds-hit" href={'/products/' + product.id} key={product.id}>
@@ -57,6 +58,7 @@ export default function StoreSearch({ search, children }) {
   const [value, setValue] = useState(search);
   const [open, setOpen] = useState(false);
   const input = useRef(null);
+  const resultsId = useId();
   const form = useRef(null);
   const query = normalizeCategory(value);
   function close() {
@@ -82,7 +84,7 @@ export default function StoreSearch({ search, children }) {
     items[(index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
   }
 
-  return <form className="sf-search" role="search" ref={form} method="get" action="/products"
+  return <form className="sf-search" role="search" aria-label="جست‌وجوی فروشگاه" ref={form} method="get" action="/products"
     onKeyDown={keyboard}
     onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
     onSubmit={event => {
@@ -95,14 +97,15 @@ export default function StoreSearch({ search, children }) {
       else navigateStore(href);
     }}>
     {children}
-    <input ref={input} name="search" value={value} autoComplete="off" maxLength={150}
-      dir="auto" aria-label="جست‌وجوی محصول" placeholder="جست‌وجوی کالا، مدل یا دسته…"
+    <input ref={input} name="search" enterKeyHint="search"
+      aria-controls={open ? resultsId : undefined} value={value} autoComplete="off" maxLength={150}
+      dir="auto" aria-label="جست‌وجوی محصول" placeholder="جست‌وجوی کالا یا مدل…"
       onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
       onChange={event => { setValue(event.target.value); setOpen(true); }} />
     {value && <button type="button" className="ds-clear" aria-label="پاک کردن عبارت" onClick={() => {
       setValue(""); input.current.focus(); setOpen(true);
     }}>×</button>}
     <button className="ds-go" type="submit">جست‌وجو</button>
-    {open && <Suggestions key={query} query={query} close={close} />}
+    {open && <Suggestions id={resultsId} key={query} query={query} close={close} />}
   </form>;
 }

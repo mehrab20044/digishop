@@ -6,7 +6,7 @@ function getSnapshot() {
   return window.location.pathname + window.location.search;
 }
 
-function subscribe(listener) {
+export function subscribeStoreLocation(listener) {
   window.addEventListener(EVENT, listener);
   window.addEventListener("popstate", listener);
 
@@ -42,10 +42,10 @@ export function navigateStore(href) {
 
   const next = url.pathname + url.search;
 
-  if (next === getSnapshot()) return;
-
-  window.history.pushState(null, "", next);
-  window.dispatchEvent(new Event(EVENT));
+  if (next !== getSnapshot()) {
+    window.history.pushState(null, "", next);
+    window.dispatchEvent(new Event(EVENT));
+  }
 
   requestAnimationFrame(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -60,7 +60,7 @@ export function navigateStore(href) {
 }
 
 export function useStoreLocation() {
-  const location = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const location = useSyncExternalStore(subscribeStoreLocation, getSnapshot, getSnapshot);
 
   useEffect(() => {
     function onClick(event) {

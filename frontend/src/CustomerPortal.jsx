@@ -61,6 +61,7 @@ function formatTime(seconds) {
 
 export default function CustomerPortal() {
   const [screen, setScreen] = useState(() => hasSession() ? "loading" : "phone");
+  const phoneField = useRef(null);
   const otp = useRef(null);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -135,6 +136,7 @@ export default function CustomerPortal() {
     const normalized = normalizePhone(phone);
 
     if (!/^09[0-9]{9}$/.test(normalized)) {
+      phoneField.current?.focus();
       setError("شماره موبایل معتبر وارد کنید.");
       return;
     }
@@ -166,6 +168,7 @@ export default function CustomerPortal() {
     const normalized = normalizeDigits(code).trim();
 
     if (!/^[0-9]{6}$/.test(normalized)) {
+      otp.current?.focus();
       setError("کد تأیید باید ۶ رقم باشد.");
       return;
     }
@@ -214,6 +217,7 @@ export default function CustomerPortal() {
     const normalized = normalizePhone(phone);
 
     if (!/^09[0-9]{9}$/.test(normalized)) {
+      phoneField.current?.focus();
       setError("ابتدا شماره موبایل معتبر وارد کنید.");
       return;
     }
@@ -224,8 +228,14 @@ export default function CustomerPortal() {
     setScreen("code");
   }
 
+  const feedback = error && (
+    <div className="signin-error" id="signin-error" role="alert">
+      {error}
+    </div>
+  );
+
   return (
-    <main id="sf-main" className="signin-page customer-entry" dir="rtl" lang="fa">
+    <main id="sf-main" tabIndex={-1} className="signin-page customer-entry" dir="rtl" lang="fa">
       <div className="signin-container">
         <div className="customer-entry-art" aria-hidden="true">
           <div className="customer-entry-orbit">
@@ -250,11 +260,7 @@ export default function CustomerPortal() {
             </p>
           )}
 
-          {error && (
-            <div className="signin-error" id="signin-error" role="alert">
-              {error}
-            </div>
-          )}
+          {screen !== "phone" && screen !== "code" && feedback}
 
           {screen === "failure" && (
             <>
@@ -296,6 +302,7 @@ export default function CustomerPortal() {
                 <label className="signin-field">
                   <span>شماره موبایل</span>
                   <input
+                    ref={phoneField}
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
@@ -305,10 +312,11 @@ export default function CustomerPortal() {
                     value={phone}
                     disabled={busy}
                     aria-describedby={error ? "signin-error" : undefined}
-                    onChange={(event) => setPhone(event.target.value)}
+                    onChange={(event) => { setError(""); setPhone(event.target.value); }}
                     required
                   />
                 </label>
+                {feedback}
 
                 <button
                   className="signin-primary"
@@ -365,16 +373,18 @@ export default function CustomerPortal() {
                     value={code}
                     disabled={busy}
                     aria-describedby={error ? "signin-error" : undefined}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      setError("");
                       setCode(
                         normalizeDigits(event.target.value)
                           .replace(/\D/g, "")
                           .slice(0, 6),
-                      )
-                    }
+                      );
+                    }}
                     required
                   />
                 </label>
+                {feedback}
 
                 <button
                   className="signin-primary"
