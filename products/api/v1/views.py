@@ -1,12 +1,15 @@
-from django.db.models import Case, Q, TextField, Value, When
+from django.db.models import Avg, Case, Count, Q, TextField, Value, When
 from django.db.models.functions import Replace
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import permissions
+from rest_framework import permissions, serializers
 from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.response import Response
+from django.shortcuts import get_object_or_404
+from rest_framework.views import APIView
 from rest_framework.viewsets import ReadOnlyModelViewSet
 
+from products.models import ProductReview
 from products.filters import ProductFilter
 from products.services.category_query_service import public_category_tree
 from products.services.product_service import ProductService
@@ -75,6 +78,11 @@ class ProductOrderingFilter(OrderingFilter):
         ]
 
 
+class ReviewInput(serializers.Serializer):
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+    body = serializers.CharField(min_length=3, max_length=1500)
+
+
 class ProductViewSet(ReadOnlyModelViewSet):
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
@@ -93,3 +101,31 @@ class ProductViewSet(ReadOnlyModelViewSet):
     def get_queryset(self):
         queryset = ProductService.get_active_products()
         return ProductFilter._with_effective_price(queryset)
+
+    @action(detail=True, methods=["get"], filter_backends=[])
+    def reviews(self, request, pk=None):
+        product = self.get_object()
+        reviews = product.reviews.filter(approved=True)
+        summary = reviews.aggregate(count=Count("id"), average=Avg("rating"))
+        cursor = serializers.IntegerField(min_value=1, max_value=2**63 - 1).run_validation(
+            request.query_params.get("before", 2**63 - 1)
+        )
+        rows = list(reviews.filter(id__lt=cursor).order_by("-id").values(
+            "id", "rating", "body", "created_at"
+        )[:6])
+        return Response({**summary, "results": rows[:5], "more": len(rows) > 5})
+
+
+class SubmitReview(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        product = get_object_or_404(ProductService.get_active_products(), pk=pk)
+        form = ReviewInput(data=request.data)
+        form.is_valid(raise_exception=True)
+        _, created = ProductReview.objects.get_or_create(
+            product=product, author=request.user, defaults=form.validated_data,
+        )
+        if not created:
+            return Response({"detail": "قبلاً برای این محصول دیدگاه ثبت کرده‌اید."}, status=409)
+        return Response({"approved": False}, status=201)
