@@ -1,6 +1,6 @@
 import DashboardSelect from "../components/DashboardSelect";
 import { useEffect, useRef, useState } from "react";
-import { StoreLayout } from "../Storefront";
+import { StoreLayout, AppearanceProducts } from "../Storefront";
 import PageContent from "../pages/PageContent";
 import { pageRequest, writePage } from "../pages/page-api";
 import PreviewFrame from "./PreviewFrame";
@@ -416,6 +416,7 @@ export default function AppearanceManager({ resource }) {
               <StoreLayout preview themeOverride={preview}>
                 <main id="sf-main" className="sf-container">
                   <Promotions placement="hero" />
+                  <AppearanceProducts />
                   <PageContent page={sample} />
                 </main>
               </StoreLayout>

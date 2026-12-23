@@ -1,14 +1,12 @@
-import StoreMark from "./appearance/StoreMark";
-import "./storefront/navigation.css";
-import StoreSearch from "./storefront/StoreSearch";
-import MobileNav from "./storefront/MobileNav";
-import HubIcon from "./customer-hub/Icons";
-import "./appearance/design-system.css";
-import CategoryDirectory from "./storefront/CategoryDirectory";
+import useStore from "./storefront/useStore";
 import VariantPicker from "./attributes/VariantPicker";
 import RichContent from "./richtext/RichContent";
+import SavedButtons from "./customer-hub/SavedButtons";
+import AddToCart from "./cart/AddToCart";
+import { money, safeImage } from "./storefront/store-api";
+import StoreMark from "./appearance/StoreMark";
+import CategoryDirectory from "./storefront/CategoryDirectory";
 import StoreHome from "./storefront/StoreHome";
-import "./storefront/home.css";
 import PublicPage from "./pages/PublicPage";
 import { StoreThemeProvider } from "./appearance/StoreTheme";
 import {
@@ -17,24 +15,19 @@ import {
   readBootstrap,
 } from "./appearance/theme";
 import StoreFooter from "./storefront/StoreFooter";
-import SavedButtons from "./customer-hub/SavedButtons";
 import CategoryRoute from "./storefront/CategoryRoute";
-import CategoryBrowser, {
-  flattenCategoryTree,
-} from "./storefront/CategoryBrowser";
+import CatalogLayout from "./storefront/CatalogLayout";
+import QuickView from "./storefront/QuickView";
 
 import { CartProvider, CartBadge } from "./cart/CartProvider";
-import AddToCart from "./cart/AddToCart";
 import CartPage from "./cart/CartPage";
 import { useEffect, useState } from "react";
 import {
   catalogHref,
   cover,
-  getStore,
-  money,
+  productPrice,
   number,
   pageNumber,
-  safeImage,
 } from "./storefront/store-api";
 import "./storefront/storefront.css";
 import StoreCustomerLink from "./StoreCustomerLink";
@@ -42,14 +35,21 @@ import CheckoutPage from "./orders/CheckoutPage";
 import OrdersPage from "./orders/OrdersPage";
 import OrderDetailPage from "./orders/OrderDetailPage";
 import FakePaymentPage from "./payments/FakePaymentPage";
+import StoreSearch from "./storefront/StoreSearch";
+import MobileNav from "./storefront/MobileNav";
+import HubIcon from "./customer-hub/Icons";
 import CategoryMenu from "./storefront/CategoryMenu";
 
-import { navigateStore, useStoreLocation } from "./storefront/store-navigation";
+import { useStoreLocation } from "./storefront/store-navigation";
 
-import { useCategoryTree } from "./storefront/category-data";
-import ClickSelect from "./components/ClickSelect.jsx";
+import { flattenCategoryTree, useCategoryTree } from "./storefront/category-data";
+
 
 import StoreExperience from "./appearance/StoreExperience";
+import "./appearance/design-system.css";
+import "./storefront/navigation.css";
+import "./storefront/home.css";
+import "./storefront/catalog.css";
 
 function Icon({ name, size = 22, ...props }) {
   const paths = {
@@ -109,46 +109,6 @@ function Icon({ name, size = 22, ...props }) {
       {paths[name] || paths.grid}
     </svg>
   );
-}
-
-function useStore(path) {
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState({ key: "", data: null, error: null });
-  const key = `${path}:${attempt}`;
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, 15000);
-    getStore(path, controller.signal)
-      .then((data) => {
-        if (active) setResult({ key, data, error: null });
-      })
-      .catch((error) => {
-        if (active)
-          setResult({
-            key,
-            data: null,
-            error: timedOut
-              ? new Error("پاسخ سرور طول کشید. دوباره تلاش کن.")
-              : error,
-          });
-      })
-      .finally(() => clearTimeout(timer));
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [path, key]);
-  return {
-    data: result.key === key ? result.data : null,
-    error: result.key === key ? result.error : null,
-    retry: () => setAttempt((value) => value + 1),
-  };
 }
 
 function Failure({ error, retry }) {
@@ -225,10 +185,23 @@ function HomePage() {
   );
 }
 
-function ProductCard({ product }) {
+export function AppearanceProducts() {
+  const { data } = useStore("products/?page=1");
+  const items = Array.isArray(data) ? data : data?.results;
+  const samples = items?.length ? items.slice(0, 4) : [
+    { id: 0, name: "هدفون بی‌سیم", is_available: true, effective_price: 6490000 },
+  ];
+  return <div className="sf-products">{samples.map(product =>
+    <ProductCard key={product.id} product={product} preview />
+  )}</div>;
+}
+
+function ProductCard({ product, preview = false }) {
+  const [quick, setQuick] = useState(false);
+  const models = product.variants?.filter(v => v.is_active && v.stock > 0 && v.price > 0).length;
   const image = cover(product);
   return (
-    <article className="sf-product-card">
+    <article className="sf-product-card cf-card">
       <a href={`/products/${product.id}`} className="sf-product-link">
         <div className="sf-product-image">
           <span
@@ -240,7 +213,8 @@ function ProductCard({ product }) {
         </div>
         <div className="sf-product-info">
           <span className="sf-product-brand">
-            {product.brand?.name || product.category?.name || "دیجی‌شاپ"}
+            {product.category?.name || product.brand?.name || "دیجی‌شاپ"}
+            {models > 1 && <small>{number(models)} مدل</small>}
           </span>
           <h3>{product.name}</h3>
           <p>
@@ -251,7 +225,7 @@ function ProductCard({ product }) {
           <div className="sf-product-bottom">
             <strong>
               {product.is_available
-                ? money(product.effective_price)
+                ? productPrice(product)
                 : "ناموجود"}
             </strong>
             <span className="sf-card-arrow">
@@ -260,6 +234,15 @@ function ProductCard({ product }) {
           </div>
         </div>
       </a>
+      <button type="button" className="cf-peek" disabled={preview} aria-haspopup="dialog"
+        aria-label={"مشاهده سریع " + product.name} onClick={() => setQuick(true)}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.7" aria-hidden="true">
+          <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>مشاهده سریع</span>
+      </button>
+      {quick && <QuickView product={product} close={() => setQuick(false)} />}
     </article>
   );
 }
@@ -290,24 +273,14 @@ function pageHref(search, page) {
   params.set("page", String(page));
   return window.location.pathname + `?${params}`;
 }
-function Catalog({ home, search }) {
+function Catalog({ search }) {
   const params = new URLSearchParams(search);
   const page = pageNumber(params.get("page"));
-  function submitFilters(event) {
-    event.preventDefault();
-    const values = new URLSearchParams(new FormData(event.currentTarget));
-    const id = values.get("category");
-    const selected = categoryRows.find((row) => String(row.id) === id);
-    if (selected?.url) values.delete("category");
-    for (const [key, value] of [...values]) if (!value) values.delete(key);
-    navigateStore(
-      (selected?.url || "/products") + (values.size ? `?${values}` : ""),
-    );
-  }
   const allowed = [
     "search",
     "category",
     "categories",
+    "category_match",
     "min_price",
     "max_price",
     "in_stock",
@@ -322,164 +295,12 @@ function Catalog({ home, search }) {
   const categoryRows = flattenCategoryTree(categories.data || []);
   const rows = Array.isArray(list.data) ? list.data : list.data?.results || [];
   const count = list.data?.count ?? rows.length;
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const Heading = home ? "h2" : "h1";
-  const currentCategory = categoryRows.find(
-    (category) => String(category.id) === params.get("category"),
-  );
   return (
-    <section className="sf-catalog" id="products">
-      {!home && <CategoryBrowser search={search} />}
-      <div className="sf-section-title">
-        <div>
-          <span className="sf-overline">یک قدم نزدیک‌تر به انتخابت</span>
-          <Heading>
-            {home
-              ? "تازه‌های دیجی‌شاپ"
-              : currentCategory?.name || "همهٔ محصولات"}
-          </Heading>
+    <CatalogLayout search={search} categories={categoryRows} count={list.data ? count : null}>
+      {categories.error && (
+        <div className="sf-inline-error" role="alert">
+          فهرست دسته‌بندی‌ها دریافت نشد. <button onClick={categories.retry}>تلاش مجدد</button>
         </div>
-        {home ? (
-          <a href="/products">
-            مشاهدهٔ همه
-            <Icon name="arrow" size={16} />
-          </a>
-        ) : (
-          <span className="sf-muted">
-            {list.data ? `${number(count)} محصول` : "در حال دریافت…"}
-          </span>
-        )}
-      </div>
-      {!home && (
-        <>
-          <button
-            className="sf-filter-toggle"
-            aria-expanded={filtersOpen}
-            aria-controls="sf-filters"
-            onClick={() => setFiltersOpen((value) => !value)}
-          >
-            فیلتر و مرتب‌سازی
-          </button>
-          <form
-            key={search}
-            id="sf-filters"
-            className={`sf-filters ${filtersOpen ? "sf-filters-open" : ""}`}
-            onSubmit={submitFilters}
-            action="/products"
-            method="get"
-          >
-            <label>
-              جست‌وجو
-              <input
-                type="search"
-                name="search"
-                maxLength={150}
-                defaultValue={params.get("search") || ""}
-                placeholder="نام محصول"
-              />
-            </label>
-            <div className="sf-filter-field">
-              <span>دسته‌بندی</span>
-
-              <ClickSelect
-                key={`category:${search}`}
-                name="category"
-                label="دسته‌بندی"
-                defaultValue={params.get("category") || ""}
-                searchable
-                options={[
-                  {
-                    value: "",
-                    label: "همهٔ دسته‌بندی‌ها",
-                  },
-                  ...categoryRows.map((category) => ({
-                    value: String(category.id),
-                    label: category.name,
-                    description:
-                      category.path
-                        ?.slice(0, -1)
-                        .map((part) => part.name)
-                        .join(" / ") || "دستهٔ اصلی",
-                    searchText:
-                      category.path?.map((part) => part.name).join(" ") ||
-                      category.name,
-                  })),
-                ]}
-              />
-            </div>{" "}
-            <label>
-              از قیمت
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="min_price"
-                defaultValue={params.get("min_price") || ""}
-                placeholder="حداقل"
-              />
-            </label>
-            <label>
-              تا قیمت
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="max_price"
-                defaultValue={params.get("max_price") || ""}
-                placeholder="حداکثر"
-              />
-            </label>
-            <div className="sf-filter-field">
-              <span>مرتب‌سازی</span>
-
-              <ClickSelect
-                key={`ordering:${search}`}
-                name="ordering"
-                label="مرتب‌سازی"
-                defaultValue={params.get("ordering") || "-created_at"}
-                options={[
-                  { value: "-created_at", label: "جدیدترین" },
-                  { value: "effective_price", label: "ارزان‌ترین" },
-                  { value: "-effective_price", label: "گران‌ترین" },
-                  { value: "created_at", label: "قدیمی‌ترین" },
-                ]}
-              />
-            </div>{" "}
-            <label className="sf-checkbox">
-              <input
-                type="checkbox"
-                name="in_stock"
-                value="true"
-                defaultChecked={params.get("in_stock") === "true"}
-              />
-              فقط موجودها
-            </label>
-            <button className="sf-button" type="submit">
-              اعمال فیلتر
-            </button>
-            <a className="sf-reset" href="/products">
-              حذف فیلترها
-            </a>
-            {params.get("categories") && (
-              <input
-                type="hidden"
-                name="categories"
-                value={params.get("categories")}
-              />
-            )}
-          </form>
-          {categories.error && (
-            <div className="sf-inline-error" role="alert">
-              فهرست دسته‌بندی‌ها دریافت نشد.{" "}
-              <button onClick={categories.retry}>تلاش مجدد</button>
-            </div>
-          )}
-        </>
-      )}
-      {params.get("search") && (
-        <p className="sf-search-result">
-          نتایج جست‌وجوی «{params.get("search")}»
-        </p>
       )}
       {list.error ? (
         <Failure error={list.error} retry={list.retry} />
@@ -501,7 +322,7 @@ function Catalog({ home, search }) {
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
-          {!home && (
+          {list.data.next || list.data.previous ? (
             <nav className="sf-pagination" aria-label="صفحه‌بندی محصولات">
               {list.data.previous ? (
                 <a href={pageHref(search, page - 1)}>صفحهٔ قبل</a>
@@ -515,19 +336,10 @@ function Catalog({ home, search }) {
                 <span aria-disabled="true">صفحهٔ بعد</span>
               )}
             </nav>
-          )}
+          ) : null}
         </>
       )}
-      {!home && currentCategory?.description?.trim() && (
-        <section
-          className="sf-category-description"
-          aria-label={`توضیحات ${currentCategory.name}`}
-        >
-          <h2>دربارهٔ {currentCategory.name}</h2>
-          <p>{currentCategory.description}</p>
-        </section>
-      )}
-    </section>
+    </CatalogLayout>
   );
 }
 
@@ -541,7 +353,7 @@ function ProductDetail({ id }) {
         در حال دریافت محصول…
       </div>
     );
-  return <ProductContent key={id} product={result.data} />;
+  return <ProductContent ImageView={ProductImage} key={id} product={result.data} />;
 }
 
 function ProductContent({ product }) {
@@ -832,7 +644,6 @@ export default function Storefront() {
         renderCatalog={(categorySearch) => (
           <Catalog
             key={`${pathname}:${categorySearch}`}
-            home={false}
             search={categorySearch}
           />
         )}
@@ -841,7 +652,7 @@ export default function Storefront() {
   } else if (pathname.startsWith("/pages/")) {
     content = <PublicPage slug={decodeURIComponent(pathname.slice(7))} />;
   } else if (found) {
-    content = home ? <HomePage /> : <Catalog home={false} search={search} />;
+    content = home ? <HomePage /> : <Catalog search={search} />;
   } else {
     content = (
       <div className="sf-message">

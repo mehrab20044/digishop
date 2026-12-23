@@ -1,3 +1,5 @@
+from django.db.models import Case, Q, TextField, Value, When
+from django.db.models.functions import Replace
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import permissions
 from rest_framework.decorators import action
@@ -29,9 +31,38 @@ class CategoryViewSet(ReadOnlyModelViewSet):
 
 
 
+def normalized_field(field):
+    for source, target in (("ي", "ی"), ("ك", "ک"), ("\u200c", " ")):
+        field = Replace(field, Value(source), Value(target), output_field=TextField())
+    return field
+
+
+class ProductSearchFilter(SearchFilter):
+    def get_search_terms(self, request):
+        table = str.maketrans("يك\u200c", "یک ")
+        return [term.translate(table) for term in super().get_search_terms(request)]
+
+    def filter_queryset(self, request, queryset, view):
+        terms = self.get_search_terms(request)
+        if not terms:
+            return queryset
+        queryset = queryset.alias(
+            search_name=normalized_field("name"),
+            search_description=normalized_field("description"),
+        )
+        queryset = super().filter_queryset(request, queryset, view)
+        title_match = Q()
+        for term in terms:
+            title_match &= Q(search_name__icontains=term)
+        return queryset.alias(search_rank=Case(When(title_match, then=0), default=1))
+
+
 class ProductOrderingFilter(OrderingFilter):
     def get_ordering(self, request, queryset, view):
         ordering = super().get_ordering(request, queryset, view)
+
+        if not request.query_params.get(self.ordering_param) and ProductSearchFilter().get_search_terms(request):
+            return ["search_rank", "-created_at", "-pk"]
 
         if not ordering:
             return ordering
@@ -49,12 +80,12 @@ class ProductViewSet(ReadOnlyModelViewSet):
     permission_classes = [permissions.AllowAny]
 
     filter_backends = [
-    DjangoFilterBackend,
-    SearchFilter,
-    ProductOrderingFilter,
-]
+        DjangoFilterBackend,
+        ProductSearchFilter,
+        ProductOrderingFilter,
+    ]
     filterset_class = ProductFilter
-    search_fields = ["name", "description"]
+    search_fields = ["search_name", "search_description"]
 
     ordering_fields = ["effective_price", "created_at"]
     ordering = ["-created_at"]

@@ -4,6 +4,37 @@ from products.models import Category, Product, ProductVariant
 
 
 @pytest.mark.django_db
+def test_category_union_is_opt_in(client):
+    phones = Category.objects.create(name="Phones", slug="phones")
+    watches = Category.objects.create(name="Watches", slug="watches")
+    for category in (phones, watches):
+        Product.objects.create(category=category, name=category.name, slug=category.slug,
+                               price=20000, stock=5, is_active=True)
+    url = "/products/api/v1/products/"
+    query = {"categories": f"{phones.id},{watches.id}"}
+    assert client.get(url, query).json()["count"] == 0
+    assert client.get(url, {**query, "category_match": "any"}).json()["count"] == 2
+
+
+@pytest.mark.django_db
+def test_persian_catalog_search(client):
+    category = Category.objects.create(name="موبایل", slug="phones")
+    for name, description, slug, price in (
+        ("گوشي كلاسیک", "", "phone", 2000000),
+        ("قاب", "برای گوشی کلاسیک", "case", 100000),
+    ):
+        Product.objects.create(category=category, name=name, description=description,
+                               slug=slug, price=price, stock=5, is_active=True)
+
+    def names(**params):
+        response = client.get("/products/api/v1/products/", params)
+        return [item["name"] for item in response.json()["results"]]
+
+    assert names(search="گوشی کلاسیک") == names(search="گوشي كلاسيك") == ["گوشي كلاسیک", "قاب"]
+    assert names(search="گوشی", ordering="effective_price") == ["قاب", "گوشي كلاسیک"]
+
+
+@pytest.mark.django_db
 def test_product_list_returns_active_products(client):
     category = Category.objects.create(
         name="Keyboards",
