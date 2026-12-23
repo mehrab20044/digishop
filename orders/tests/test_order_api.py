@@ -8,7 +8,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import Address
 from cart.models import Cart, CartItem
-from orders.models import Order, StoreSettings
+from orders.models import Coupon, Order, StoreSettings
 from orders.services.order_service import create_order
 from products.models import Category, Product
 
@@ -77,6 +77,38 @@ class OrderAPITests(TestCase):
         }
         data.update(overrides)
         return data
+
+    def test_delivery_coupon_and_replay(self):
+        StoreSettings.objects.update(express_cost=90000)
+        coupon = Coupon.objects.create(code="demo10", percent=10, active=True)
+        data = self.payload(shipping_method="express", coupon_code="demo10", expected_total=270000)
+        preview = self.client.post(reverse("orders:preview"), data, format="json")
+        self.assertEqual(preview.data["shipping_options"], {"express": 90000, "standard": 50000})
+        self.assertEqual(preview.data["total"], 270000)
+        self.assertEqual(preview.data["discount"], 20000)
+        response = self.client.post(self.list_url, data, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["total"], 270000)
+        self.assertEqual(response.data["coupon_code"], "DEMO10")
+        self.assertEqual(response.data["shipping_method"], "express")
+        coupon.delete()
+        self.assertEqual(self.client.post(self.list_url, data, format="json").status_code, 200)
+        data["coupon_code"] = ""
+        self.assertEqual(self.client.post(self.list_url, data, format="json").status_code, 400)
+
+    def test_delivery_and_coupon_revalidation(self):
+        url = reverse("orders:preview")
+        self.assertEqual(self.client.post(url, self.payload(shipping_method="express"), format="json").status_code, 400)
+        coupon = Coupon.objects.create(code="TEST", percent=10, active=True, minimum=300000)
+        data = self.payload(coupon_code="TEST", expected_total=230000)
+        self.assertEqual(self.client.post(url, data, format="json").status_code, 400)
+        coupon.minimum = 0
+        coupon.save()
+        self.assertEqual(self.client.post(url, data, format="json").status_code, 200)
+        coupon.expires_at = timezone.now()
+        coupon.save()
+        self.assertEqual(self.client.post(self.list_url, data, format="json").status_code, 400)
+        self.assertTrue(self.cart.items.exists())
 
     def make_order(self):
         order, _ = create_order(

@@ -66,7 +66,7 @@ export default function PayOrderButton({ order }) {
 
       if (payment.status === "succeeded") {
         sessionStorage.removeItem(key);
-        window.location.reload();
+        window.location.replace("/orders/" + order.id);
         return;
       }
 

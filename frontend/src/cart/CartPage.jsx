@@ -1,3 +1,4 @@
+import PurchaseSteps from "../orders/PurchaseSteps";
 import { useState } from "react";
 
 import { hasSession } from "../customerAuth";
@@ -47,11 +48,12 @@ export default function CartPage() {
   }
 
   return (
-    <section className="sf-cart-page">
+    <section className="sf-cart-page buy">
+      <PurchaseSteps step={1}/>
       <div className="sf-section-title">
         <div>
-          <span className="sf-overline">انتخاب‌های تو</span>
-          <h1>سبد خرید</h1>
+
+          <h1>سبد خرید {!!cart?.item_count && <small>{number(cart.item_count)} کالا</small>}</h1>
         </div>
         <a href="/products">ادامهٔ خرید ←</a>
       </div>
@@ -80,10 +82,13 @@ export default function CartPage() {
       ))}
 
       {cart && cart.items.length === 0 && (
-        <div className="sf-message">
-          <h2>سبد خریدت خالی است</h2>
+        <div className="sf-message buy-empty">
+          <svg width="62" height="62" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 15h28l3 27H7zM17 18V11a7 7 0 0114 0v7M18 29q6 8 12 0"/>
+          </svg>
+          <h2>سبد خرید شما خالی است</h2>
           <p>
-            محصولی انتخاب کن و تنوع دلخواهت را به سبد اضافه کن.
+            از فهرست محصولات، مدل دلخواهتان را به سبد اضافه کنید.
           </p>
           <a className="sf-button" href="/products">
             دیدن محصولات
@@ -220,6 +225,7 @@ export default function CartPage() {
                 </div>
 
                 <strong className="sf-cart-line-total">
+                  <small>جمع این کالا</small>
                   {money(item.line_total)}
                 </strong>
               </article>
@@ -240,14 +246,13 @@ export default function CartPage() {
             </div>
 
             <p>
-              هزینهٔ ارسال و مبلغ نهایی در مرحلهٔ تأیید سفارش
-              نمایش داده می‌شود.
+              هزینهٔ ارسال و کد تخفیف در مرحلهٔ بعد محاسبه می‌شوند.
             </p>
 
             {cart.has_issues && (
               <p className="sf-cart-warning">
                 پیش از ادامه، موارد مشخص‌شده در سبد را اصلاح
-                کن. قیمت نامشخص در جمع لحاظ نشده است.
+                کنید. قیمت نامشخص در جمع لحاظ نشده است.
               </p>
             )}
 
@@ -267,14 +272,9 @@ export default function CartPage() {
                   window.location.assign("/checkout")
                 }
               >
-                ادامه و تأیید سفارش
+                انتخاب آدرس و ارسال
               </button>
             )}
-
-            <p>
-              پیش از ثبت سفارش، آدرس تحویل، هزینهٔ ارسال و
-              مبلغ نهایی را بررسی می‌کنید.
-            </p>
 
             <button
               className="sf-cart-action"
