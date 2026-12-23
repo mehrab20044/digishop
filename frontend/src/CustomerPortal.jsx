@@ -1,6 +1,7 @@
+import StoreMark from "./appearance/StoreMark";
 import { useEffect, useRef, useState } from "react";
 
-import CustomerAccount from "./CustomerAccount";
+import HubIcon from "./customer-hub/Icons";
 import {
   getProfile,
   hasSession,
@@ -59,15 +60,10 @@ function formatTime(seconds) {
 }
 
 export default function CustomerPortal() {
-  const accountPage =
-    window.location.pathname.replace(/\/+$/, "") === "/account";
-
-  const [screen, setScreen] = useState(() =>
-    hasSession() || accountPage ? "loading" : "phone",
-  );
+  const [screen, setScreen] = useState(() => hasSession() ? "loading" : "phone");
+  const otp = useRef(null);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [user, setUser] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [retryAt, setRetryAt] = useState(0);
@@ -78,47 +74,22 @@ export default function CustomerPortal() {
   const remaining = Math.max(0, Math.ceil((retryAt - now) / 1000));
 
   useEffect(() => {
-    document.title = accountPage
-      ? "حساب کاربری | دیجی‌شاپ"
-      : "ورود و ثبت‌نام | دیجی‌شاپ";
-
-    if (!hasSession()) {
-      if (accountPage) {
-        window.location.replace("/login");
-      }
-      return undefined;
-    }
-
+    document.title = "ورود و ثبت‌نام | دیجی‌شاپ";
+    if (!hasSession()) return;
     let active = true;
+    getProfile().then(() => {
+      if (active) window.location.replace(customerDestination());
+    }).catch(err => {
+      if (!active) return;
+      setError(err.message);
+      setScreen(hasSession() ? "failure" : "phone");
+    });
+    return () => { active = false; };
+  }, []);
 
-    getProfile()
-      .then((profile) => {
-        if (!active) return;
-
-        if (!accountPage) {
-          window.location.replace(customerDestination());
-          return;
-        }
-
-        setUser(profile);
-        setScreen("account");
-      })
-      .catch((err) => {
-        if (!active) return;
-
-        if (accountPage && !hasSession()) {
-          window.location.replace("/login");
-          return;
-        }
-
-        setError(err.message);
-        setScreen(hasSession() ? "failure" : "phone");
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [accountPage]);
+  useEffect(() => {
+    if (screen === "code") otp.current?.focus();
+  }, [screen]);
 
   useEffect(() => {
     if (!retryAt) return undefined;
@@ -157,14 +128,14 @@ export default function CustomerPortal() {
     if (locked.current) return;
 
     if (remaining > 0) {
-      setError("برای درخواست کد جدید، تا پایان زمان نمایش‌داده‌شده صبر کن.");
+      setError("برای درخواست کد جدید، تا پایان زمان نمایش‌داده‌شده صبر کنید.");
       return;
     }
 
     const normalized = normalizePhone(phone);
 
     if (!/^09[0-9]{9}$/.test(normalized)) {
-      setError("شماره موبایل معتبر وارد کن.");
+      setError("شماره موبایل معتبر وارد کنید.");
       return;
     }
 
@@ -243,7 +214,7 @@ export default function CustomerPortal() {
     const normalized = normalizePhone(phone);
 
     if (!/^09[0-9]{9}$/.test(normalized)) {
-      setError("ابتدا شماره موبایل معتبر وارد کن.");
+      setError("ابتدا شماره موبایل معتبر وارد کنید.");
       return;
     }
 
@@ -253,31 +224,26 @@ export default function CustomerPortal() {
     setScreen("code");
   }
 
-  if (screen === "account" && user) {
-    return (
-      <CustomerAccount
-        user={user}
-        onLogout={signOut}
-        busy={busy}
-        error={error}
-      />
-    );
-  }
-
   return (
-    <main className="signin-page" dir="rtl" lang="fa">
+    <main id="sf-main" className="signin-page customer-entry" dir="rtl" lang="fa">
       <div className="signin-container">
+        <div className="customer-entry-art" aria-hidden="true">
+          <div className="customer-entry-orbit">
+            <StoreMark/>
+            {["orders","heart","truck"].map(icon=><span key={icon}><HubIcon name={icon} size={26}/></span>)}
+          </div>
+          <strong>خریدهای شما، یک‌جا</strong>
+          <p>سفارش‌ها را پیگیری کنید و کالاهای دلخواهتان را برای بعد نگه دارید.</p>
+        </div>
+        <section className="signin-card">
         <div className="signin-brand">
-          <span className="signin-logo" aria-hidden="true">
-            D
-          </span>
+          <StoreMark />
           <div>
             <strong>دیجی‌شاپ</strong>
             <span>حساب مشتری</span>
           </div>
         </div>
 
-        <section className="signin-card">
           {screen === "loading" && (
             <p role="status" className="signin-status">
               در حال بررسی حساب کاربری…
@@ -320,11 +286,10 @@ export default function CustomerPortal() {
 
           {screen === "phone" && (
             <>
-              <span className="signin-step">شروع خرید، با حساب تو</span>
-              <h1>ورود | ثبت‌نام</h1>
+              <span className="signin-step">مرحله ۱ از ۲</span>
+              <h1>ورود یا ثبت‌نام</h1>
               <p className="signin-description">
-                شماره موبایلت را وارد کن. اگر حساب نداشته باشی، بعد از تأیید
-                شماره ساخته می‌شود.
+                شماره موبایل خود را وارد کنید. اگر اولین بار است، پس از تأیید شماره حساب شما ساخته می‌شود.
               </p>
 
               <form onSubmit={sendCode}>
@@ -335,7 +300,7 @@ export default function CustomerPortal() {
                     inputMode="tel"
                     autoComplete="tel"
                     dir="ltr"
-                    placeholder="09xxxxxxxxx"
+                    placeholder="09XX XXX XXXX"
                     maxLength={20}
                     value={phone}
                     disabled={busy}
@@ -380,8 +345,8 @@ export default function CustomerPortal() {
                 → تغییر شماره
               </button>
 
-              <span className="signin-step">تأیید شماره موبایل</span>
-              <h1>کد ورود را وارد کن</h1>
+              <span className="signin-step">مرحله ۲ از ۲</span>
+              <h1>کد ورود را وارد کنید</h1>
               <p className="signin-description">
                 کد ۶ رقمی مربوط به شماره <bdi>{phone}</bdi>
               </p>
@@ -390,7 +355,7 @@ export default function CustomerPortal() {
                 <label className="signin-field">
                   <span>کد تأیید</span>
                   <input
-                    className="signin-code"
+                    className="signin-code" ref={otp}
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
@@ -438,9 +403,8 @@ export default function CustomerPortal() {
               </div>
             </>
           )}
+          <p className="signin-footer"><HubIcon name="shield" size={17}/>کد ورود را در اختیار دیگران قرار ندهید.</p>
         </section>
-
-        <p className="signin-footer">کد ورود را در اختیار دیگران قرار نده.</p>
       </div>
     </main>
   );

@@ -47,6 +47,7 @@ import "./storefront/navigation.css";
 import "./storefront/home.css";
 import "./storefront/catalog.css";
 import "./orders/purchase.css";
+import "./customer-hub/account.css";
 
 function Icon({ name, size = 22, ...props }) {
   const paths = {

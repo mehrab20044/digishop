@@ -3,13 +3,14 @@ import { getProfile, hasSession, logout, logoutAll } from "../customerAuth";
 import CustomerAccount from "../CustomerAccount";
 import PayOrderButton from "../payments/PayOrderButton";
 import { cancelOrder } from "../orders/order-api";
-import { money, number, safeImage } from "../storefront/store-api";
+import QuickView from "../storefront/QuickView";
+import { getStore, money, number, safeImage, pageNumber } from "../storefront/store-api";
 import { customerRequest } from "./api";
 import HubIcon from "./Icons";
 import "./customer-hub.css";
 
 const MENU = [
-  ["overview", "حساب کاربری", "user"],
+  ["overview", "نمای کلی", "user"],
   ["orders", "سفارش‌های من", "orders"],
   ["later", "خرید بعدی", "later"],
   ["returns", "درخواست‌های مرجوعی", "return"],
@@ -111,20 +112,19 @@ function OrderCard({ order }) {
         <span className={`ch-status ch-status-${order.status}`}>
           {statusName(order.status)}
         </span>
-        <HubLink href={`/account/orders/${order.id}`}>جزئیات سفارش ←</HubLink>
+        <time dateTime={order.created_at}>{date(order.created_at)}</time>
       </header>
       <div className="ch-order-meta">
         <span>
           کد سفارش <bdi>{order.id.slice(0, 8).toUpperCase()}</bdi>
         </span>
-        <span>{date(order.created_at)}</span>
         <strong>{money(order.total)}</strong>
       </div>
       <div className="ch-order-items">
         {order.items.slice(0, 4).map((item) => (
           <span key={item.id}>
             <HubIcon name="box" size={19} />
-            {item.product_name}
+            {item.product_name} · {number(item.quantity)} عدد
             {item.variant_name && <small>{item.variant_name}</small>}
           </span>
         ))}
@@ -132,10 +132,10 @@ function OrderCard({ order }) {
       <footer>
         <span>
           {number(order.items.reduce((sum, item) => sum + item.quantity, 0))}{" "}
-          کالا
+          کالا{order.can_request_return && " · امکان مرجوعی"}
         </span>
         <HubLink className="ch-link" href={`/account/orders/${order.id}`}>
-          {order.status === "pending_payment"
+          {order.status === "pending_payment" && order.fake_payment_enabled
             ? "ادامه و پرداخت"
             : "مشاهده و پیگیری"}{" "}
           ←
@@ -144,15 +144,29 @@ function OrderCard({ order }) {
     </article>
   );
 }
-function Overview() {
+function Overview({ user }) {
   const state = useLoad("summary/");
   if (!state.data) return <LoadState {...state} />;
   const data = state.data;
   return (
     <>
+      <section className="hub-welcome">
+        <div>
+          <h1>{user.first_name ? `سلام، ${user.first_name}` : "به حساب خود خوش آمدید"}</h1>
+          {data.counts.pending_payment ?
+            <HubLink href="/account?tab=orders&status=pending_payment">{number(data.counts.pending_payment)} سفارش در انتظار پرداخت ←</HubLink> :
+            !user.profile_completed ?
+              <HubLink href={user.missing_fields?.some(key=>key!=="address") ? "/account?tab=profile" : "/account?tab=addresses"}>تکمیل اطلاعات برای خرید ←</HubLink> :
+              <a href="/products">ادامهٔ خرید ←</a>}
+        </div>
+        <div className="hub-shortcuts">
+          <HubLink href="/account?tab=favorites"><HubIcon name="heart"/> علاقه‌مندی‌ها</HubLink>
+          <HubLink href="/account?tab=returns"><HubIcon name="return"/> مرجوعی‌ها ({number(data.returns_count)})</HubLink>
+        </div>
+      </section>
       <section className="ch-card">
         <div className="ch-card-title">
-          <h1>سفارش‌های من</h1>
+          <h2>سفارش‌های من</h2>
           <HubLink href="/account?tab=orders">مشاهدهٔ همه ←</HubLink>
         </div>
         <div className="ch-stats">
@@ -172,7 +186,6 @@ function Overview() {
       <section className="ch-card">
         <div className="ch-card-title">
           <h2>سفارش‌های اخیر</h2>
-          <HubLink href="/account?tab=orders">همهٔ سفارش‌ها ←</HubLink>
         </div>
         {data.recent_orders.length ? (
           data.recent_orders.map((order) => (
@@ -181,7 +194,7 @@ function Overview() {
         ) : (
           <div className="ch-empty">
             <HubIcon name="orders" size={38} />
-            <h3>هنوز سفارشی ثبت نکرده‌ای</h3>
+            <h3>هنوز سفارشی ثبت نکرده‌اید</h3>
             <p>بعد از خرید، وضعیت سفارش‌ها اینجا نمایش داده می‌شود.</p>
             <a className="ch-button" href="/products">
               دیدن محصولات
@@ -203,16 +216,36 @@ function Pagination({ data, href }) {
   );
 }
 function Orders({ params }) {
-  const page = Math.max(1, Number(params.get("page")) || 1);
+  const page = pageNumber(params.get("page"));
   const status = params.get("status") || "";
-  const state = useLoad(`orders/?${new URLSearchParams({ page, status })}`);
+  const filterBar = useRef(null);
+  useEffect(()=>{
+    const active = filterBar.current?.querySelector("[aria-current]");
+    if (active) filterBar.current.scrollLeft = active.offsetLeft - (filterBar.current.clientWidth - active.clientWidth)/2;
+  }, [status]);
+  const q = params.get("q") || "";
+  const state = useLoad(`orders/?${new URLSearchParams({ page, status, q })}`);
+  const link = (filter, query, target=1) => {
+    const search = new URLSearchParams({tab:"orders"});
+    if (filter) search.set("status", filter);
+    if (query) search.set("q", query);
+    if (target>1) search.set("page", target);
+    return "/account?"+search;
+  };
   return (
     <section className="ch-card">
       <div className="ch-card-title">
         <h1>سفارش‌های من</h1>
         <span>{state.data ? `${number(state.data.count)} سفارش` : ""}</span>
       </div>
-      <nav className="ch-tabs" aria-label="وضعیت سفارش">
+      <form className="hub-search" role="search" aria-label="جست‌وجوی سفارش‌ها" key={q}
+        onSubmit={e=>{e.preventDefault();go(link(status,e.currentTarget.elements.query.value.trim()));}}>
+        <input type="search" name="query" aria-label="نام کالا یا کد سفارش" maxLength={100}
+          defaultValue={q} placeholder="نام کالا یا کد سفارش"/>
+        <button className="ch-button">جست‌وجو</button>
+        {q && <HubLink href={link(status,"")}>پاک کردن</HubLink>}
+      </form>
+      <nav ref={filterBar} className="ch-tabs" aria-label="وضعیت سفارش">
         {[
           ["", "همه"],
           ...STATUSES,
@@ -222,7 +255,8 @@ function Orders({ params }) {
           <HubLink
             key={value}
             className={value === status ? "is-active" : ""}
-            href={`/account?tab=orders${value ? `&status=${value}` : ""}`}
+            aria-current={value===status ? "page" : undefined}
+            href={link(value,q)}
           >
             {label}
           </HubLink>
@@ -236,12 +270,15 @@ function Orders({ params }) {
             <OrderCard key={order.id} order={order} />
           ))}
           {!state.data.results.length && (
-            <div className="ch-empty">سفارشی در این بخش وجود ندارد.</div>
+            <div className="ch-empty"><HubIcon name="orders" size={38}/>سفارشی پیدا نشد.
+              {status || q ? <HubLink className="ch-button" href="/account?tab=orders">نمایش همهٔ سفارش‌ها</HubLink> :
+                <a className="ch-button" href="/products">دیدن محصولات</a>}
+            </div>
           )}
           <Pagination
             data={state.data}
             href={(change) =>
-              `/account?tab=orders&status=${status}&page=${page + change}`
+              link(status,q,page+change)
             }
           />
         </>
@@ -286,50 +323,29 @@ function ReturnForm({ order, onSaved }) {
     }
   }
   return (
-    <form className="ch-return-form" onSubmit={submit}>
+    <form id="return-request" className="ch-return-form" onSubmit={submit}>
       <h2>ثبت درخواست بررسی مرجوعی</h2>
       <p>
-        کالا و تعداد را انتخاب کن. ثبت درخواست به معنی تأیید مرجوعی یا بازپرداخت
-        نیست.
+        برای هر سفارش یک درخواست می‌توانید ثبت کنید. همهٔ کالاهای موردنظر و تعدادشان را انتخاب کنید. فروشگاه درخواست را بررسی می‌کند.
       </p>
       <fieldset disabled={busy}>
         {order.items.map((item) => (
-          <label key={item.id} className="ch-return-item">
-            <input
-              type="checkbox"
-              checked={Boolean(quantities[item.id])}
-              onChange={(event) =>
-                setQuantities((previous) => ({
-                  ...previous,
-                  [item.id]: event.target.checked ? 1 : 0,
-                }))
-              }
-            />
-            <span>
-              {item.product_name}
-              <small>{item.variant_name}</small>
-            </span>
-            {quantities[item.id] > 0 && (
-              <input
-                aria-label={`تعداد مرجوعی ${item.product_name}`}
-                type="number"
-                min="1"
-                max={item.quantity}
-                required
-                value={quantities[item.id]}
-                onChange={(event) =>
-                  setQuantities((previous) => ({
-                    ...previous,
-                    [item.id]: event.target.value,
-                  }))
-                }
-              />
-            )}
-          </label>
+          <div className="ch-return-item" key={item.id}>
+            <label>
+              <input type="checkbox" checked={Boolean(quantities[item.id])}
+                onChange={event=>setQuantities({...quantities,[item.id]:event.target.checked ? 1 : 0})}/>
+              <span>{item.product_name}<small>{item.variant_name} · {number(item.quantity)} عدد</small></span>
+            </label>
+            {!!quantities[item.id] && <select aria-label={`تعداد مرجوعی ${item.product_name}`}
+              value={quantities[item.id]} onChange={event=>setQuantities({...quantities,[item.id]:Number(event.target.value)})}>
+              {Array.from({length:item.quantity},(_,i)=><option value={i+1} key={i}>{number(i+1)} عدد</option>)}
+            </select>}
+          </div>
         ))}
         <label className="ch-field">
           دلیل درخواست
           <textarea
+            placeholder="مشکل کالا یا دلیل بازگرداندن آن را توضیح دهید"
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             required
@@ -337,6 +353,7 @@ function ReturnForm({ order, onSaved }) {
             rows={4}
           />
         </label>
+        <p className="ch-muted" aria-live="polite">{number(Object.values(quantities).reduce((a,b)=>a+b,0))} عدد برای مرجوعی انتخاب شده</p>
         <button className="ch-button" type="submit">
           {busy ? "در حال ثبت…" : "ثبت درخواست"}
         </button>
@@ -374,7 +391,7 @@ function OrderDetails({ orderId }) {
     }
   }
   return (
-    <section className="ch-card">
+    <section className="ch-card buy-receipt">
       <div className="ch-card-title">
         <h1>جزئیات سفارش</h1>
         <button type="button" className="ch-soft" onClick={state.retry}>
@@ -382,8 +399,12 @@ function OrderDetails({ orderId }) {
         </button>
         <HubLink href="/account?tab=orders">همهٔ سفارش‌ها ←</HubLink>
       </div>
-      <OrderCard order={order} />
-      <div className="ch-progress">
+      <div className="buy-order-head">
+        <strong>{order.status_label}</strong>
+        <span>شماره سفارش <bdi>{order.id}</bdi></span>
+        <span>{date(order.created_at)}</span>
+      </div>
+      {STATUSES.some(([status])=>status===order.status) && <div className="ch-progress">
         {STATUSES.map(([status, label, icon], index) => (
           <div
             className={
@@ -397,7 +418,8 @@ function OrderDetails({ orderId }) {
             <span>{label}</span>
           </div>
         ))}
-      </div>
+      </div>}
+      {order.can_request_return && <a className="ch-soft" href="#return-request">درخواست مرجوعی ↓</a>}
       <div className="ch-detail-grid">
         <div>
           <h2>نشانی تحویل</h2>
@@ -416,7 +438,8 @@ function OrderDetails({ orderId }) {
         <div>
           <h2>خلاصهٔ پرداخت</h2>
           <p>کالاها: {money(order.subtotal)}</p>
-          <p>ارسال: {money(order.shipping_cost)}</p>
+          <p>{order.shipping_method==="express" ? "ارسال سریع" : "ارسال عادی"} · {order.shipping_cost ? money(order.shipping_cost) : "رایگان"}</p>
+          {order.discount>0 && <p>تخفیف <bdi>{order.coupon_code}</bdi> · {money(order.discount)}</p>}
           <strong>مبلغ نهایی: {money(order.total)}</strong>
         </div>
       </div>
@@ -457,7 +480,9 @@ function OrderDetails({ orderId }) {
       <div className="ch-actions">
         {order.status === "pending_payment" && (
           <>
-            <PayOrderButton order={order} />
+            {order.fake_payment_enabled ?
+              <PayOrderButton order={order} /> :
+              <p>درگاه پرداخت در حال حاضر غیرفعال است.</p>}
             <button
               className="ch-soft"
               type="button"
@@ -513,12 +538,13 @@ function OrderDetails({ orderId }) {
         )}
       {order.can_request_return && (
         <p className="ch-muted">
-          مهلت ثبت درخواست: {number(order.return_policy?.days || 7)} روز پس از
-          تحویل؛ مطابق سیاست فعلی فروشگاه.
+          تا {number(order.return_policy.days)} روز پس از تحویل می‌توانید درخواست ثبت کنید.
         </p>
       )}
       {order.can_request_return && (
-        <ReturnForm order={order} onSaved={state.retry} />
+        <ReturnForm order={order} onSaved={()=>{
+          go("/account?tab=returns");
+        }} />
       )}
     </section>
   );
@@ -535,7 +561,7 @@ function ReturnCard({ row }) {
       <p>{row.reason}</p>
       {row.item_details?.map((item) => (
         <p key={item.item_id}>
-          {item.name} · {item.variant} · {number(item.quantity)} عدد
+          {item.name}{item.variant && " · "+item.variant} · {number(item.quantity)} عدد
         </p>
       ))}
       {row.manager_note && (
@@ -546,15 +572,18 @@ function ReturnCard({ row }) {
   );
 }
 function Returns({ params }) {
-  const page = Math.max(1, Number(params.get("page")) || 1);
+  const page = pageNumber(params.get("page"));
   const state = useLoad(`returns/?page=${page}`);
   return (
     <section className="ch-card">
       <div className="ch-card-title">
         <h1>درخواست‌های مرجوعی</h1>
+        <HubLink href="/account?tab=orders&status=delivered">سفارش‌های تحویل‌شده ←</HubLink>
       </div>
       <p className="ch-muted">
-        درخواست هر سفارش واجد شرایط، از صفحهٔ جزئیات همان سفارش ثبت می‌شود.
+        {state.data?.return_policy?.enabled === false
+          ? "ثبت درخواست آنلاین در حال حاضر غیرفعال است. وضعیت درخواست‌های قبلی را اینجا ببینید."
+          : state.data?.return_policy && `تا ${number(state.data.return_policy.days)} روز پس از تحویل، از بخش جزئیات سفارش برای کالاهای موردنظر درخواست ثبت کنید.`}
       </p>
       {!state.data ? (
         <LoadState {...state} />
@@ -576,11 +605,26 @@ function Returns({ params }) {
   );
 }
 function SavedList({ kind, params }) {
-  const page = Math.max(1, Number(params.get("page")) || 1);
+  const page = pageNumber(params.get("page"));
   const state = useLoad(`saved/?kind=${kind}&page=${page}`);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
+  const [quick,setQuick] = useState(null);
+  async function showProduct(row) {
+    if (lock.current) return;
+    lock.current = true;
+    setError("");
+    setBusy(true);
+    try {
+      setQuick(await getStore(`products/${row.product_id}/`));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
   async function remove(row) {
     if (lock.current) return;
     lock.current = true;
@@ -592,7 +636,8 @@ function SavedList({ kind, params }) {
         { product_id: row.product_id, kind, enabled: false },
         "POST",
       );
-      state.retry();
+      if (state.data.results.length===1 && page>1) go(`/account?tab=${kind==="favorite"?"favorites":"later"}&page=${page-1}`);
+      else state.retry();
     } catch (error) {
       setError(error.message);
     } finally {
@@ -602,13 +647,16 @@ function SavedList({ kind, params }) {
   }
   return (
     <section className="ch-card">
+      {quick && <QuickView product={quick} close={()=>{setQuick(null);state.retry();}}/>}
       <div className="ch-card-title">
         <h1>{kind === "favorite" ? "علاقه‌مندی‌ها" : "خرید بعدی"}</h1>
         <a href="/products">دیدن محصولات ←</a>
       </div>
-      <p className="ch-muted">
-        ذخیره در این فهرست، کالا یا قیمت را رزرو نمی‌کند.
-      </p>
+      <nav className="ch-tabs" aria-label="فهرست‌های ذخیره‌شده">
+        <HubLink href="/account?tab=favorites" className={kind==="favorite" ? "is-active" : ""}>علاقه‌مندی‌ها</HubLink>
+        <HubLink href="/account?tab=later" className={kind==="later" ? "is-active" : ""}>خرید بعدی</HubLink>
+      </nav>
+      <p className="ch-muted">ذخیره در این فهرست، کالا یا قیمت را رزرو نمی‌کند.</p>
       {error && (
         <p role="alert" className="ch-error">
           {error}
@@ -632,17 +680,18 @@ function SavedList({ kind, params }) {
                     <HubIcon name="box" size={42} />
                   </span>
                 )}
-                <h2>{row.name}</h2>
-                <strong>{row.available ? money(row.price) : "ناموجود"}</strong>
+                <h2>{row.public ? <a href={`/products/${row.product_id}`}>{row.name}</a> : row.name}</h2>
+                <strong>{row.available ? (row.variable_price ? "از " : "")+money(row.price) : "ناموجود"}</strong>
                 <div>
                   {row.public && (
-                    <a href={`/products/${row.product_id}`}>
-                      مشاهده و انتخاب تنوع ←
-                    </a>
+                    <button className="hub-quick" type="button" disabled={busy} onClick={()=>showProduct(row)}>
+                      {row.available ? "انتخاب و خرید" : "مشاهدهٔ کالا"}
+                    </button>
                   )}
                   <button
                     type="button"
                     disabled={busy}
+                    aria-label={`حذف ${row.name} از فهرست`}
                     onClick={() => remove(row)}
                   >
                     حذف
@@ -653,7 +702,9 @@ function SavedList({ kind, params }) {
           </div>
           {!state.data.results.length && (
             <div className="ch-empty">
+              <HubIcon name={kind==="favorite"?"heart":"later"} size={38}/>
               هنوز کالایی در این فهرست ذخیره نشده است.
+              <a className="ch-button" href="/products">کشف محصولات</a>
             </div>
           )}
           <Pagination
@@ -719,6 +770,7 @@ function Security() {
 }
 export default function CustomerHub() {
   const location = useSyncExternalStore(subscribe, snapshot, snapshot);
+  const [expanded,setExpanded] = useState(false);
   const url = new URL(location, window.location.origin);
   const params = url.searchParams;
   const parts = url.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
@@ -785,7 +837,7 @@ export default function CustomerHub() {
   }
   if (!user)
     return (
-      <main id="sf-main" className="sf-container ch-page">
+      <main id="sf-main" className="sf-container ch-page hub-space">
         <LoadState
           error={error ? new Error(error) : null}
           retry={() => setAttempt((v) => v + 1)}
@@ -814,22 +866,21 @@ export default function CustomerHub() {
         user={user}
         tab={tab}
         onSaved={setUser}
-        onLogout={signOut}
         busy={busy}
         error=""
       />
     );
-  else content = <Overview />;
+  else content = <Overview user={user}/>;
   const name =
     [user.first_name, user.last_name].filter(Boolean).join(" ") ||
     "کاربر فروشگاه";
   return (
-    <main id="sf-main" className="sf-container ch-page">
+    <main id="sf-main" className="sf-container ch-page hub-space">
       <nav className="ch-breadcrumb" aria-label="مسیر حساب">
         <a href="/">فروشگاه</a>
         <span> / </span>
         <HubLink href="/account">حساب کاربری</HubLink>
-        <span> / {MENU.find((row) => row[0] === tab)?.[1]}</span>
+        {tab!=="overview" && <span> / {MENU.find((row) => row[0] === tab)?.[1]}</span>}
       </nav>
       <div className="ch-layout">
         <aside className="ch-sidebar">
@@ -849,6 +900,11 @@ export default function CustomerHub() {
               ✎
             </HubLink>
           </div>
+          <button type="button" className="hub-toggle" aria-expanded={expanded} aria-controls="hub-nav"
+            onClick={()=>setExpanded(!expanded)}>
+            {MENU.find(row=>row[0]===tab)[1]} <span>{expanded ? "بستن ×" : "منوی حساب ↓"}</span>
+          </button>
+          <div className="hub-nav" id="hub-nav" data-open={expanded} onClick={e=>{if(e.target.closest("a"))setExpanded(false);}}>
           <nav aria-label="بخش‌های حساب مشتری">
             {MENU.map(([key, label, icon]) => (
               <HubLink
@@ -872,6 +928,7 @@ export default function CustomerHub() {
             <HubIcon name="logout" />
             {busy ? "در حال خروج…" : "خروج از حساب کاربری"}
           </button>
+          </div>
         </aside>
         <div className="ch-main">
           {error && (

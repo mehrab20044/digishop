@@ -43,7 +43,6 @@ function Field({ label, ...props }) {
 
 export default function CustomerAccount({
   user,
-  onLogout,
   busy,
   error,
   tab: selectedTab,
@@ -66,6 +65,10 @@ export default function CustomerAccount({
     );
   }, [account, onSaved]);
 
+  const editor = useRef(null);
+  useEffect(() => {
+    if (address) editor.current?.querySelector("input")?.focus();
+  }, [address]);
   const lock = useRef(false);
   const mounted = useRef(true);
 
@@ -76,10 +79,6 @@ export default function CustomerAccount({
       mounted.current = false;
     };
   }, []);
-
-  useEffect(() => {
-    setAccount(user);
-  }, [user]);
 
   useEffect(() => {
     function onExpired(event) {
@@ -482,7 +481,7 @@ export default function CustomerAccount({
               {address && (
                 <form
                   key={address.id || "new"}
-                  className="account-form account-address-form"
+                  className="account-form account-address-form" ref={editor}
                   onSubmit={saveAddress}
                 >
                   <h3>{address.id ? "ویرایش آدرس" : "آدرس جدید"}</h3>
@@ -492,7 +491,7 @@ export default function CustomerAccount({
                       {ADDRESS_FIELDS.map(([name, label, max]) => (
                         <Field
                           key={name}
-                          label={label}
+                          label={name==="unit" ? "واحد (اختیاری)" : label}
                           name={name}
                           defaultValue={address[name] || ""}
                           maxLength={max}

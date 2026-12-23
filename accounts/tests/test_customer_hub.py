@@ -86,6 +86,23 @@ class CustomerHubTests(TestCase):
             "items": [{"item_id": item.pk, "quantity": quantity}],
         }
 
+    def test_return_list_includes_current_policy_without_orders(self):
+        url = "/api/v1/customer/returns/"
+        self.assertEqual(self.api.get(url).data["return_policy"], {"enabled": True, "days": 7})
+        StoreSettings.objects.update(returns_enabled=False)
+        self.assertFalse(self.api.get(url).data["return_policy"]["enabled"])
+
+    def test_customer_order_search(self):
+        own, _ = self.order()
+        other, _ = self.order(self.other)
+        self.order(status="paid")
+        url = "/api/v1/customer/orders/"
+        for query in ("product", str(own.pk)[:8].upper(), str(own.pk)):
+            data = self.api.get(url, {"q": query, "status": "delivered"}).json()
+            self.assertEqual([row["id"] for row in data["results"]], [str(own.pk)])
+        self.assertEqual(self.api.get(url, {"q": str(other.pk)}).json()["count"], 0)
+        self.assertEqual(self.api.get(url, {"q": "x"*101}).status_code, 400)
+
     def test_anonymous_is_denied(self):
         self.api.force_authenticate(user=None)
         for endpoint in ["summary/", "orders/", "saved/", "returns/"]:

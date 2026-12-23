@@ -1,4 +1,5 @@
-from django.db.models import Count
+from django.db.models import CharField, Count, Q
+from django.db.models.functions import Cast
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -148,6 +149,13 @@ class HubOrdersView(CustomerAPIView):
         policy = return_policy()
         if pk is not None:
             return Response(order_data(get_object_or_404(rows, pk=pk), request, policy))
+        query = request.query_params.get("q", "").strip()
+        if query:
+            if len(query) > 100:
+                raise serializers.ValidationError("عبارت جست‌وجو حداکثر ۱۰۰ نویسه است.")
+            rows = rows.alias(order_code=Cast("pk", CharField())).filter(
+                Q(order_code__istartswith=query) | Q(items__product_name__icontains=query)
+            ).distinct()
         status = request.query_params.get("status", "")
         if status:
             if status not in Order.Status.values:
@@ -179,7 +187,9 @@ def saved_data(row):
         if not variants and available
         else None
     )
-    image = next((i for i in product.images.all() if i.is_primary), None)
+    images = list(product.images.all())
+    image = next((i for i in images if i.is_primary), images[0] if images else None)
+    photo = image.image if image and image.image else product.image
     return {
         "id": row.pk,
         "kind": row.kind,
@@ -188,7 +198,8 @@ def saved_data(row):
         "public": public,
         "available": bool(available),
         "price": price if available else None,
-        "image": image.image.url if public and image and image.image else None,
+        "image": photo.url if public and photo else None,
+        "variable_price": public and len({v.price for v in active}) > 1,
     }
 
 
@@ -229,7 +240,9 @@ class ReturnsView(CustomerAPIView):
             .select_related("order")
             .prefetch_related("order__items")
         )
-        return paginated(request, rows, return_data, self)
+        response = paginated(request, rows, return_data, self)
+        response.data["return_policy"] = return_policy()
+        return response
 
     def post(self, request):
         serializer = ReturnInput(data=request.data)
