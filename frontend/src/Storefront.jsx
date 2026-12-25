@@ -1,15 +1,12 @@
 import StoreError from "./pages/StoreError";
 import useStore from "./storefront/useStore";
-import ProductContent from "./storefront/ProductContent";
 import StoreMark from "./appearance/StoreMark";
 import CategoryDirectory from "./storefront/CategoryDirectory";
 import StoreHome from "./storefront/StoreHome";
-import PublicPage from "./pages/PublicPage";
 import { StoreThemeProvider } from "./appearance/StoreTheme";
 import {
   useStoreTheme,
   themeVariables,
-  readBootstrap,
 } from "./appearance/theme";
 import StoreFooter from "./storefront/StoreFooter";
 import CategoryRoute from "./storefront/CategoryRoute";
@@ -18,7 +15,7 @@ import QuickView from "./storefront/QuickView";
 
 import { CartProvider, CartBadge } from "./cart/CartProvider";
 import CartPage from "./cart/CartPage";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   catalogHref,
   cover,
@@ -28,10 +25,6 @@ import {
 } from "./storefront/store-api";
 import "./storefront/storefront.css";
 import StoreCustomerLink from "./StoreCustomerLink";
-import CheckoutPage from "./orders/CheckoutPage";
-import OrdersPage from "./orders/OrdersPage";
-import OrderDetailPage from "./orders/OrderDetailPage";
-import FakePaymentPage from "./payments/FakePaymentPage";
 import StoreSearch from "./storefront/StoreSearch";
 import MobileNav from "./storefront/MobileNav";
 import HubIcon from "./customer-hub/Icons";
@@ -50,6 +43,13 @@ import "./storefront/catalog.css";
 import "./orders/purchase.css";
 import "./customer-hub/account.css";
 import "./appearance/store-polish.css";
+
+const ProductContent = lazy(() => import("./storefront/ProductContent"));
+const PublicPage = lazy(() => import("./pages/PublicPage"));
+const CheckoutPage = lazy(() => import("./orders/CheckoutPage"));
+const OrdersPage = lazy(() => import("./orders/OrdersPage"));
+const OrderDetailPage = lazy(() => import("./orders/OrderDetailPage"));
+const FakePaymentPage = lazy(() => import("./payments/FakePaymentPage"));
 
 function Icon({ name, size = 22, ...props }) {
   const paths = {
@@ -124,6 +124,8 @@ function ProductImage({ src, name, eager = false }) {
     <img
       src={src}
       alt={name}
+      decoding="async"
+      fetchPriority={eager ? "high" : "auto"}
       loading={eager ? "eager" : "lazy"}
       onError={() => setFailed(true)}
     />
@@ -367,8 +369,7 @@ export default function Storefront() {
   useEffect(() => {
     document.documentElement.lang = "fa";
 
-    let title =
-      pathname === "/categories" ? "همهٔ دسته‌بندی‌ها" : "صفحه پیدا نشد";
+    let title = "صفحه پیدا نشد";
 
     if (
       /^\/payments\/fake\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -388,15 +389,9 @@ export default function Storefront() {
       title = "تأیید سفارش";
     } else if (pathname === "/cart") {
       title = "سبد خرید";
-    } else if (pathname === "/") {
-      title = "انتخاب بهتر برای زندگی امروز";
-    } else if (/^\/products\/[1-9][0-9]*$/.test(pathname)) {
-      title = "جزئیات محصول";
-    } else if (pathname.startsWith("/pages/")) {
-      const boot = readBootstrap();
-      title = boot?.page?.seo_title || boot?.page?.title || "صفحهٔ فروشگاه";
-    } else if (pathname === "/products") {
-      title = "محصولات";
+    } else if (["/", "/products", "/categories"].includes(pathname) ||
+      /^\/(products\/(?:[1-9]\d*$|category\/)|pages\/)/.test(pathname)) {
+      return; // CanonicalHead owns public titles, including search and pagination.
     }
 
     document.title = `${title} | دیجی‌شاپ`;
@@ -452,7 +447,11 @@ export default function Storefront() {
 
   return (
     <StoreLayout>
-      <main id="sf-main" tabIndex={-1} className="sf-container">{content}</main>
+      <main id="sf-main" tabIndex={-1} className="sf-container">
+        <Suspense fallback={<div className="sf-message" role="status">در حال بارگذاری صفحه…</div>}>
+          {content}
+        </Suspense>
+      </main>
     </StoreLayout>
   );
 }

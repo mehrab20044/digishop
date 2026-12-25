@@ -43,7 +43,7 @@ export default function ProductGallery({ product, ImageView }) {
     <span aria-live="polite">{number(index+1)} از {number(images.length)}</span>
     <button aria-label="تصویر بعدی" onClick={()=>go(index+1)}>‹</button>
   </div>;
-  const photo = <ImageView key={current?.id} src={current?.image} name={current?.alt_text || product.name} eager />;
+  const photo = <ImageView key={current?.id} src={safeImage(current?.previews?.large) || current?.image} name={current?.alt_text || product.name} eager />;
   return <section className="pd-gallery" aria-label="گالری محصول">
     <div className="pd-stage" {...swipe}>
       <button className="pd-photo" aria-label="بزرگ‌نمایی تصویر" disabled={!current} onClick={()=>{setOpen(true);modal.current.showModal();}}>
@@ -56,7 +56,7 @@ export default function ProductGallery({ product, ImageView }) {
     </div>
     {multiple && <div className="pd-thumbs">{images.map((item,i)=>
       <button key={item.id} ref={i===index ? thumb : null} aria-label={"تصویر "+number(i+1)} aria-pressed={i===index} onClick={()=>go(i)}>
-        <ImageView src={item.image} name="" />
+        <ImageView src={safeImage(item.previews?.card) || item.image} name="" />
       </button>)}</div>}
     {(product.gallery_description_html || product.gallery_description) &&
       <details className="pd-caption">
@@ -66,7 +66,7 @@ export default function ProductGallery({ product, ImageView }) {
     <dialog className="pd-light" ref={modal} aria-label="نمای بزرگ تصویر" onClose={()=>{setOpen(false);setZoom(false);}} {...swipe}>
       <div><button aria-label="بستن تصویر" onClick={()=>modal.current.close()}>×</button>{controls}</div>
       <div className="pd-scroll" key={index}>
-        {open && current && <button className="pd-enlarge" aria-label="تغییر بزرگ‌نمایی" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}>{photo}</button>}
+        {open && current && <button className="pd-enlarge" aria-label="تغییر بزرگ‌نمایی" aria-pressed={zoom} onClick={()=>setZoom(!zoom)}><ImageView key={current.id} src={current.image} name={current.alt_text || product.name} eager/></button>}
       </div>
     </dialog>
   </section>;

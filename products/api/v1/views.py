@@ -99,7 +99,7 @@ class ProductViewSet(ReadOnlyModelViewSet):
     ordering = ["-created_at"]
 
     def get_queryset(self):
-        queryset = ProductService.get_active_products()
+        queryset = ProductService.catalog_products()
         return ProductFilter._with_effective_price(queryset)
 
     @action(detail=True, methods=["get"], filter_backends=[])

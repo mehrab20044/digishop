@@ -51,7 +51,9 @@ function Spotlight({ items }) {
     </div>
     <a className="home-visual" href={href} tabIndex={-1} aria-label={item.name}>
       <span className="home-orbit" aria-hidden="true" />
-      <img key={item.id} alt={item.name} src={cover(item)} fetchPriority="high" />
+      <img key={item.id} alt={item.name} src={cover(item, "large")} fetchPriority="high"
+        srcSet={cover(item) !== cover(item, "large") ? cover(item) + " 480w, " + cover(item, "large") + " 960w" : undefined}
+        sizes="(max-width: 760px) 42vw, 480px" />
     </a>
     {items.length > 1 && <div className="home-controls">
       <button type="button" onClick={() => move(-1)} aria-label="پیشنهاد قبلی"><Arrow back /></button>

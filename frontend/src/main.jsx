@@ -1,13 +1,11 @@
 import CanonicalHead from "./seo/CanonicalHead";
-import { StrictMode } from "react";
+import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 
 import "./index.css";
-import CustomerPortal from "./CustomerPortal";
-import ManagementLogin from "./ManagementLogin";
-import ManagementWorkspace from "./ManagementWorkspace";
 import Storefront, { StoreLayout } from "./Storefront";
-import CustomerHub from "./customer-hub/CustomerHub";
+
+import { CustomerPortal, CustomerHub, ManagementLogin, ManagementWorkspace } from "./LazyScreens";
 
 const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
 let screen;
@@ -40,6 +38,8 @@ if (pathname === "/login") {
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <CanonicalHead />
-    {screen}
+    <Suspense fallback={<p dir="rtl" role="status">در حال بارگذاری صفحه…</p>}>
+      {screen}
+    </Suspense>
   </StrictMode>,
 );

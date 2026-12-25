@@ -21,11 +21,18 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class ProductImageSerializer(serializers.ModelSerializer):
+    previews = serializers.SerializerMethodField()
+
+    def get_previews(self, obj):
+        from products.services.image_previews import preview_urls
+        return preview_urls(obj.image)
+
     class Meta:
         model = ProductImage
         fields = [
             "id",
             "image",
+            "previews",
             "title",
             "alt_text",
             "description",
@@ -132,15 +139,25 @@ class ProductSerializer(serializers.ModelSerializer):
             "effective_price",
         ]
     def get_default_variant(self, obj):
-        variant = get_default_variant(obj)
+        if hasattr(obj, "catalog_variants"):
+            variant = next((v for v in obj.catalog_variants if v.is_active and v.stock > 0 and v.price > 0), None)
+        else:
+            variant = get_default_variant(obj)
 
         if variant is None:
             return None
 
         return ProductVariantSerializer(variant).data
     def get_is_available(self, obj):
+        if hasattr(obj, "catalog_variants"):
+            if obj.catalog_variants:
+                return any(v.is_active and v.stock > 0 and v.price > 0 for v in obj.catalog_variants)
+            return obj.stock > 0 and obj.price > 0
         return is_product_available(obj)
 
     def get_variants(self, obj):
-        variants = obj.variants.filter(is_active=True).select_related("product").order_by("price", "id")
+        if hasattr(obj, "catalog_variants"):
+            variants = [v for v in obj.catalog_variants if v.is_active]
+        else:
+            variants = obj.variants.filter(is_active=True).select_related("product").order_by("price", "id")
         return ProductVariantSerializer(variants, many=True).data

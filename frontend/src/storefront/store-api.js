@@ -24,8 +24,9 @@ export function safeImage(value) {
   } catch { return null; }
 }
 
-export function cover(product) {
-  return safeImage(product.images?.find(image => image.is_primary)?.image)
+export function cover(product, size = "card") {
+  const image = product.images?.find(item => item.is_primary) || product.images?.[0];
+  return safeImage(image?.previews?.[size]) || safeImage(image?.image)
     || safeImage(product.images?.[0]?.image) || safeImage(product.image);
 }
 

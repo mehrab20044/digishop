@@ -65,3 +65,31 @@ class CanonicalTests(TestCase):
         response = storefront_document(self.factory.get("/products/?page=2"))
         self.assertEqual(response.status_code, 301)
         self.assertEqual(response["Location"], "/products?page=2")
+
+    def test_public_metadata_has_one_escaped_title_description_and_schema(self):
+        from products.models import Category, Product
+
+        category = Category.objects.create(name="Audio", slug="audio")
+        product = Product.objects.create(
+            category=category, name="Speaker & Case", slug="speaker",
+            short_description="Small </script> speaker", price=50000, stock=1, is_active=True,
+        )
+        path = f"/products/{product.pk}"
+        data = canonical_document(self.factory.get(path), path)
+        self.assertEqual(data["structured"]["@type"], "Product")
+        html = inject_canonical("<head><title>frontend</title></head>", data)
+        self.assertEqual(inject_canonical(html, data), html)
+        self.assertIn("Speaker &amp; Case | دیجی‌شاپ", html)
+        self.assertNotIn("Small </script>", html)
+        for marker in ("<title>", 'name="description"', 'property="og:title"', 'type="application/ld+json"'):
+            self.assertEqual(html.count(marker), 1)
+
+    def test_faceted_page_title_and_privacy(self):
+        path = "/products?search=audio&page=2"
+        data = canonical_document(self.factory.get(path), path)
+        self.assertIn("audio", data["display_title"])
+        self.assertIn("صفحهٔ ۲", data["display_title"])
+        self.assertEqual(data["robots"], "noindex, follow")
+        private = canonical_document(self.factory.get("/checkout"), "/checkout")
+        self.assertNotIn("structured", private)
+        self.assertNotIn("display_title", private)

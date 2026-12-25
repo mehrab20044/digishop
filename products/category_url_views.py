@@ -1,4 +1,3 @@
-import json
 from urllib.parse import quote
 
 from django.http import (
@@ -14,7 +13,7 @@ from seo.services.canonical_service import canonical_document, public_origin
 from seo.canonical_views import inject_canonical
 
 from products.models import Category
-from products.services.category_url_service import PREFIX, current_paths, resolve_path
+from products.services.category_url_service import PREFIX, breadcrumbs, current_paths, resolve_path
 
 
 def metadata(request, path):
@@ -24,15 +23,6 @@ def metadata(request, path):
     category, canonical_path = resolved
     url = PREFIX + quote(canonical_path, safe="/")
     return category, url
-
-
-def breadcrumbs(category):
-    paths = current_paths()
-    result = []
-    while category is not None:
-        result.append({"name": category.name, "url": PREFIX + quote(paths[category.pk], safe="/")})
-        category = Category.objects.filter(pk=category.parent_id).first() if category.parent_id else None
-    return list(reversed(result))
 
 
 @require_GET
@@ -68,17 +58,7 @@ def category_page(request, path):
     if not index.is_file():
         return HttpResponse("Frontend build missing. Run npm run build.", status=503)
     html = index.read_text(encoding="utf-8")
-    import re
-    html = re.sub(r"<title>.*?</title>", "", html, flags=re.S)
     seo = canonical_document(request, request.get_full_path())
-    canonical = seo["canonical"]
-    head = f'<title>{escape(category.name)} | دیجی‌شاپ</title><link rel="canonical" href="{escape(canonical)}"><meta name="description" content="{escape(category.description or category.name)}">'
-    structured = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-        {"@type": "ListItem", "position": index, "name": part["name"], "item": public_origin(request) + part["url"]}
-        for index, part in enumerate(breadcrumbs(category), 1)
-    ]}
-    head += '<script type="application/ld+json">' + json.dumps(structured, ensure_ascii=False).replace("<", "\\u003c") + '</script>'
-    html = html.replace("</head>", head + "</head>")
     if category.description.strip():
         content = f'<section class="sf-category-description"><h2>دربارهٔ {escape(category.name)}</h2><p style="white-space:pre-wrap">{escape(category.description)}</p></section>'
         html = html.replace('<div id="root"></div>', '<div id="root">' + content + '</div>')

@@ -15,6 +15,8 @@ class Assets(HTMLParser):
         attrs = dict(attrs)
         if tag == "script" and attrs.get("type") == "module" and attrs.get("src", "").startswith("/assets/"):
             self.tags.append(format_html('<script type="module" src="{}"></script>', attrs["src"]))
+        if tag == "link" and attrs.get("rel") == "modulepreload" and attrs.get("href", "").startswith("/assets/"):
+            self.tags.append(format_html('<link rel="modulepreload" crossorigin href="{}">', attrs["href"]))
         if tag == "link" and attrs.get("rel") == "stylesheet" and attrs.get("href", "").startswith("/assets/"):
             self.tags.append(format_html('<link rel="stylesheet" href="{}">', attrs["href"]))
 

@@ -4,7 +4,7 @@ import "./store-theme.css";
 export function StoreThemeProvider({ children, override }) {
   const [theme, setTheme] = useState(() => readBootstrap()?.theme || DEFAULT_THEME);
   useEffect(() => {
-    if (override) return undefined;
+    if (override || readBootstrap()?.theme) return undefined;
     const controller = new AbortController();
     fetch("/api/v1/content/theme/", { signal: controller.signal, cache: "no-store" }).then(response => { if (!response.ok) throw new Error("theme"); return response.json(); }).then(setTheme).catch(() => {});
     return () => controller.abort();

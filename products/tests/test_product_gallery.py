@@ -334,3 +334,36 @@ def test_migrations_preserve_existing_descriptions_and_images():
         ).exists()
     finally:
         MigrationExecutor(connection).migrate(latest_targets)
+
+
+def test_previews_are_optional_idempotent_and_leave_original_intact(product):
+    from products.services.image_previews import generate_previews, preview_urls
+
+    photo = add_image(product, primary=True)
+    original = photo.image.read()
+    assert preview_urls(photo.image) == {}
+    assert generate_previews(photo.image) == 2
+    assert generate_previews(photo.image) == 0
+    assert set(preview_urls(photo.image)) == {"card", "large"}
+    with photo.image.open("rb") as source:
+        assert source.read() == original
+
+
+def test_catalog_query_budget(product, django_assert_num_queries):
+    from products.api.v1.serializers import ProductSerializer
+    from products.filters import ProductFilter
+    from products.models import ProductVariant
+
+    for index in range(3):
+        item = Product.objects.create(
+            category=product.category, name=f"Item {index}", slug=f"item-{index}",
+            price=50000, stock=2, is_active=True,
+        )
+        ProductVariant.objects.create(product=item, sku=f"SKU-{index}", stock=1,
+                                      price=75000, is_active=index != 0)
+    add_image(product, primary=True)
+    base = ProductFilter._with_effective_price(ProductService.get_active_products()).order_by("id")
+    expected = ProductSerializer(base, many=True).data
+    with django_assert_num_queries(4):
+        rows = ProductFilter._with_effective_price(ProductService.catalog_products()).order_by("id")
+        assert ProductSerializer(rows, many=True).data == expected

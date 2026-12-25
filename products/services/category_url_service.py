@@ -1,3 +1,4 @@
+from urllib.parse import quote
 import re
 import unicodedata
 
@@ -96,3 +97,12 @@ def resolve_path(path):
         return None
     category = Category.objects.get(pk=category_id)
     return category, paths[category_id]
+
+
+def breadcrumbs(category):
+    paths = current_paths()
+    result = []
+    while category is not None:
+        result.append({"name": category.name, "url": PREFIX + quote(paths[category.pk], safe="/")})
+        category = Category.objects.filter(pk=category.parent_id).first() if category.parent_id else None
+    return list(reversed(result))

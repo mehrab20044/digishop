@@ -2,7 +2,7 @@
 
 import os
 import re
-from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urljoin, urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -62,6 +62,7 @@ def canonical_document(request, location):
     if PRIVATE.match(path):
         return {"requested": requested, "canonical": None, "robots": "noindex, nofollow", "redirect": None}
     title, description = "دیجی‌شاپ", ""
+    image = None
     resource_kind, resource_id = None, 0
     drop_category = False
     query = dict(parse_qsl(parsed.query, keep_blank_values=True))
@@ -90,6 +91,12 @@ def canonical_document(request, location):
             raise Http404("محصول پیدا نشد")
         resource_kind, resource_id = "product", product.pk
         title, description = product.name, product.short_description
+        photo = product.images.order_by("-is_primary", "sort_order", "pk").first()
+        if photo and photo.image:
+            from products.services.image_previews import preview_urls
+            image = preview_urls(photo.image).get("large") or photo.image.url
+        elif product.image:
+            image = product.image.url
     elif path.startswith("/pages/"):
         from cms.views import published_pages
         page = published_pages().filter(slug=path[len("/pages/"):]).first()
@@ -98,7 +105,11 @@ def canonical_document(request, location):
         resource_kind, resource_id = "page", page.pk
         target_path = "/pages/" + page.slug
         title = page.published.get("seo_title") or page.published.get("title") or page.title
-        description = page.published.get("seo_description", "")
+        description = page.published.get("seo_description") or next((
+            block["data"].get("text") or block["data"].get("body")
+            for block in page.published.get("blocks", [])
+            if block.get("enabled") and (block["data"].get("text") or block["data"].get("body"))
+        ), title)
     elif path in {"/", "/products", "/categories"}:
         resource_kind = {"/": "home", "/products": "catalog", "/categories": "directory"}[path]
         title = {"/": "دیجی‌شاپ", "/products": "همهٔ محصولات", "/categories": "همهٔ دسته‌بندی‌ها"}[path]
@@ -119,8 +130,45 @@ def canonical_document(request, location):
         redirect = quote(target_path, safe="/") + ("?" + redirect_query if redirect_query else "")
     from seo.services.page_rules import apply_index_rule
     robots = apply_index_rule(resource_kind, resource_id, "noindex, follow" if faceted else "index, follow")
+    origin = public_origin(request)
+    canonical = origin + relative
+    if resource_kind == "catalog" and filters.get("search", "").strip():
+        title = "نتایج جست‌وجوی «" + filters["search"].strip()[:80] + "»"
+    description = description or {
+        "home": "تازه‌های دیجی‌شاپ را ببینید، قیمت و مشخصات کالاها را مقایسه کنید و با توجه به بودجه‌تان خرید کنید.",
+        "catalog": "در فهرست محصولات دیجی‌شاپ بر اساس دسته، قیمت و موجودی جست‌وجو کنید.",
+        "directory": "دسته‌بندی‌های دیجی‌شاپ را مرور کنید و از هر دسته به محصولات و زیردسته‌های آن برسید.",
+        "category": f"قیمت و مشخصات کالاهای دستهٔ {title} را در دیجی‌شاپ مقایسه کنید.",
+        "product": f"مشخصات، قیمت و موجودی {title} را در دیجی‌شاپ بررسی کنید.",
+    }.get(resource_kind, title)
+    description = " ".join(description.split())[:180]
+    display_title = title
+    if resource_kind in ("catalog", "category") and re.fullmatch(r"[1-9][0-9]{0,8}", filters.get("page", "")):
+        display_title += " | صفحهٔ " + filters["page"].translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+    if resource_kind != "home":
+        display_title += " | دیجی‌شاپ"
+    image = urljoin(origin + "/", image) if image else None
+    structured = None
+    if resource_kind in ("home", "product"):
+        structured = {
+            "@context": "https://schema.org",
+            "@type": "Product" if resource_kind == "product" else "WebSite",
+            "url": canonical, "name": title, "description": description,
+        }
+        if image:
+            structured["image"] = image
+    elif resource_kind == "category":
+        from products.services.category_url_service import breadcrumbs
+        structured = {
+            "@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": i, "name": part["name"], "item": origin + part["url"]}
+                for i, part in enumerate(breadcrumbs(category), 1)
+            ],
+        }
     return {
-        "requested": requested, "canonical": public_origin(request) + relative,
+        "requested": requested, "canonical": canonical,
+        "display_title": display_title, "image": image, "structured": structured,
         "robots": robots,
         "redirect": redirect, "title": title, "description": description,
     }

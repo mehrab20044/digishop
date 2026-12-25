@@ -102,12 +102,6 @@ export default function CategoryRoute({ pathname, search, renderCatalog }) {
     };
   }, [pathname, attempt]);
 
-  useEffect(() => {
-    if (!category) return;
-
-    document.title = `${category.name} | دیجی‌شاپ`;
-  }, [category]);
-
   if (error && !category) {
     return <StoreError subject="دسته‌بندی" error={error} retry={() => {
       setError("");
