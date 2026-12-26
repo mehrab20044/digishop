@@ -3,9 +3,9 @@ import ContentStep from "./ContentStep";
 import SpecificationsStep from "./SpecificationsStep";
 import InventoryStep from "./InventoryStep";
 import ReviewStep from "./ReviewStep";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, digits, combinationKey as keyOf } from "./api";
-import { useUnsaved } from "./shared";
+import { useUnsaved } from "./useUnsaved";
 import "./workspace.css";
 const steps = [
   "اطلاعات محصول",
@@ -47,7 +47,7 @@ export default function ProductWorkspace({ productId, onClose }) {
     current = useRef(true),
     creatingUncertain = useRef(false);
   useUnsaved(dirty || pendingInline);
-  function accept(item) {
+  const accept = useCallback((item) => {
     id.current = item.id;
     if (!productId)
       window.history.replaceState(
@@ -65,7 +65,7 @@ export default function ProductWorkspace({ productId, onClose }) {
     setSimple({ price: item.price || "", stock: item.stock });
     setVary(Boolean(item.axes.length || item.variants.length));
     setDirty(false);
-  }
+  }, [productId]);
   useEffect(() => {
     current.current = true;
     const controller = new AbortController();
@@ -93,7 +93,7 @@ export default function ProductWorkspace({ productId, onClose }) {
       current.current = false;
       controller.abort();
     };
-  }, [productId, attempt]);
+  }, [productId, attempt, accept]);
   const canEdit = saved
     ? choices?.permissions.change_product
     : choices?.permissions.add_product;
@@ -441,7 +441,6 @@ export default function ProductWorkspace({ productId, onClose }) {
               setAxes={setAxes}
               rows={rows}
               setRows={setRows}
-              busy={busy}
               generate={generate}
               bulk={bulk}
               setBulk={setBulk}

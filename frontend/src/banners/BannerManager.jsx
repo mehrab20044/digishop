@@ -66,6 +66,12 @@ export default function BannerManager({ resource }) {
   const current = rows.find((row) => row.id === selected);
   const currentIndex = rows.findIndex((row) => row.id === selected);
 
+  function retry() {
+    setError("");
+
+    setAttempt((value) => value + 1);
+  }
+
   useEffect(() => {
     mounted.current = true;
 
@@ -107,8 +113,6 @@ export default function BannerManager({ resource }) {
 
   useEffect(() => {
     const controller = new AbortController();
-
-    setError("");
 
     pageRequest("banners/", { signal: controller.signal })
       .then((data) => {
@@ -302,7 +306,7 @@ export default function BannerManager({ resource }) {
         {error ? (
           <>
             <p role="alert">{error}</p>
-            <button onClick={() => setAttempt((value) => value + 1)}>
+            <button onClick={retry}>
               تلاش مجدد
             </button>
           </>

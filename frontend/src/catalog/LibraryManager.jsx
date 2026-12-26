@@ -1,7 +1,7 @@
 import DashboardSelect from "../components/DashboardSelect";
 import { useEffect, useState } from "react";
 import { api, splitValues } from "./api";
-import { useUnsaved } from "./shared";
+import { useUnsaved } from "./useUnsaved";
 import "./workspace.css";
 const types = {
   text: "متن آزاد",
@@ -164,7 +164,7 @@ export default function LibraryManager({
     return () => {
       active = false;
     };
-  }, [attributes, attempt]);
+  }, [attributes, attempt, initialId]);
   async function saved(row) {
     setRows((previous) =>
       previous.some((r) => r.id === row.id)

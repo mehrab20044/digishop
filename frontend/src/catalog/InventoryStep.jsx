@@ -12,7 +12,6 @@ export default function InventoryStep({
   setAxes,
   rows,
   setRows,
-  busy,
   generate,
   bulk,
   setBulk,

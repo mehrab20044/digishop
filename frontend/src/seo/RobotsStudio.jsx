@@ -100,7 +100,7 @@ export default function RobotsStudio() {
   const [testPath, setTestPath] = useState("/cart/"),
     [testAgent, setTestAgent] = useState("Googlebot"),
     [testSource, setTestSource] = useState("draft"),
-    [test, setTest] = useState(null),
+    [result, setTest] = useState(null),
     [testing, setTesting] = useState(false);
   const lock = useRef(false),
     testLock = useRef(false),
@@ -112,6 +112,9 @@ export default function RobotsStudio() {
     if (rawEditing) rawInput.current?.focus();
   }, [rawEditing]);
   const docKey = doc ? JSON.stringify(doc) : "";
+  const testKey = JSON.stringify([docKey, testPath, testAgent, testSource]);
+  const test = result?.key === testKey ? result.data : null;
+  const agentDialogOpen = newAgent !== null;
   const valid = rawText === null && preview.key === docKey && !preview.error;
   const canChange = Boolean(server?.can_change) && !busy && rawText === null;
   const unpublished =
@@ -175,14 +178,10 @@ export default function RobotsStudio() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [docKey, server?.csrfToken]);
+  }, [doc, docKey, preview.key, server]);
   useEffect(() => {
     testGeneration.current += 1;
-    setTest(null);
-  }, [docKey, testPath, testAgent, testSource]);
-  useEffect(() => {
-    if (localChanges) setNotice("");
-  }, [docKey, localChanges]);
+  }, [testKey, server]);
   useEffect(() => {
     if (!localChanges) return;
     const warn = (event) => {
@@ -193,7 +192,7 @@ export default function RobotsStudio() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [localChanges]);
   useEffect(() => {
-    if (newAgent === null) return;
+    if (!agentDialogOpen) return;
     modalInput.current?.focus();
     function keys(event) {
       if (event.key === "Escape") setNewAgent(null);
@@ -213,10 +212,15 @@ export default function RobotsStudio() {
     }
     document.addEventListener("keydown", keys);
     return () => document.removeEventListener("keydown", keys);
-  }, [newAgent === null]);
+  }, [agentDialogOpen]);
+
+  function editDocument(update) {
+    setNotice("");
+    setDoc(update);
+  }
 
   function updateGroup(patch) {
-    setDoc((current) => ({
+    editDocument((current) => ({
       ...current,
       groups: current.groups.map((item) =>
         item.id === group.id ? { ...item, ...patch } : item,
@@ -266,7 +270,7 @@ export default function RobotsStudio() {
       return;
     }
     const item = { id: uid(), agent, enabled: true, rules: [] };
-    setDoc((current) => ({ ...current, groups: [...current.groups, item] }));
+    editDocument((current) => ({ ...current, groups: [...current.groups, item] }));
     setActive(item.id);
     setNewAgent(null);
     setEditing(null);
@@ -319,10 +323,10 @@ export default function RobotsStudio() {
         },
         server.csrfToken,
       );
-      if (generation === testGeneration.current) setTest(data);
+      if (generation === testGeneration.current) setTest({ key: testKey, data });
     } catch (err) {
       if (generation === testGeneration.current)
-        setTest({ error: err.message });
+        setTest({ key: testKey, data: { error: err.message } });
     } finally {
       testLock.current = false;
       setTesting(false);
@@ -530,7 +534,7 @@ export default function RobotsStudio() {
                       aria-label="حذف گروه ربات"
                       disabled={!canChange || doc.groups.length === 1}
                       onClick={() => {
-                        setDoc((current) => ({
+                        editDocument((current) => ({
                           ...current,
                           groups: current.groups.filter(
                             (item) => item.id !== group.id,
@@ -773,7 +777,7 @@ export default function RobotsStudio() {
                     value={item.url}
                     disabled={!canChange}
                     onChange={(e) =>
-                      setDoc((current) => ({
+                      editDocument((current) => ({
                         ...current,
                         sitemaps: current.sitemaps.map((row) =>
                           row.id === item.id
@@ -790,7 +794,7 @@ export default function RobotsStudio() {
                       checked={item.enabled}
                       disabled={!canChange}
                       onChange={(e) =>
-                        setDoc((current) => ({
+                        editDocument((current) => ({
                           ...current,
                           sitemaps: current.sitemaps.map((row) =>
                             row.id === item.id
@@ -808,7 +812,7 @@ export default function RobotsStudio() {
                     aria-label="حذف نقشهٔ سایت"
                     disabled={!canChange}
                     onClick={() =>
-                      setDoc((current) => ({
+                      editDocument((current) => ({
                         ...current,
                         sitemaps: current.sitemaps.filter(
                           (row) => row.id !== item.id,
@@ -825,7 +829,7 @@ export default function RobotsStudio() {
                 className="rb-dashed rb-add-map"
                 disabled={!canChange}
                 onClick={() =>
-                  setDoc((current) => ({
+                  editDocument((current) => ({
                     ...current,
                     sitemaps: [
                       ...current.sitemaps,
@@ -860,6 +864,7 @@ export default function RobotsStudio() {
                   className="rb-outline"
                   disabled={!canChange || !valid}
                   onClick={() => {
+                    setNotice("");
                     setRawText(preview.text);
                     setRawError("");
                     setRawLine(null);
@@ -948,6 +953,7 @@ export default function RobotsStudio() {
                 }
                 onClick={() => {
                   if (canChange && valid) {
+                    setNotice("");
                     setRawText(preview.text);
                     setRawError("");
                     setRawLine(null);
@@ -960,6 +966,7 @@ export default function RobotsStudio() {
                     (event.key === "Enter" || event.key === " ")
                   ) {
                     event.preventDefault();
+                    setNotice("");
                     setRawText(preview.text);
                     setRawError("");
                     setRawLine(null);

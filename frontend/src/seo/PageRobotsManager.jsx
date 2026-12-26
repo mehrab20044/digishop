@@ -89,7 +89,7 @@ export default function PageRobotsManager() {
     [page, setPage] = useState(1),
     [pageSize, setPageSize] = useState(20),
     [reload, setReload] = useState(0);
-  const [state, setState] = useState({ data: null, error: "", loading: true });
+  const [response, setState] = useState({ data: null, error: "", loading: true });
   const [selected, setSelected] = useState([]),
     [changes, setChanges] = useState({}),
     [bulk, setBulk] = useState("noindex"),
@@ -106,8 +106,12 @@ export default function PageRobotsManager() {
     category,
     page,
     pageSize,
+    reload,
   });
-  const current = state.key === filterKey ? state.data : null;
+  const state = response.key === filterKey && search === query
+    ? response
+    : { data: response.data, loading: true, error: "" };
+  const current = state.loading ? null : state.data;
   const rows = current?.results || [];
   const canChange = Boolean(current?.can_change) && !busy && !state.loading;
   const selectedRows = rows.filter((row) => selected.includes(keyOf(row)));
@@ -121,11 +125,6 @@ export default function PageRobotsManager() {
   useEffect(() => {
     const controller = new AbortController();
     const requestId = ++generation.current;
-    setState((previous) => ({ ...previous, loading: true, error: "" }));
-    setSelected([]);
-    setChanges({});
-    setConfirm(null);
-    setError("");
     const params = new URLSearchParams({
       kind,
       search: query,
@@ -149,7 +148,7 @@ export default function PageRobotsManager() {
           });
       });
     return () => controller.abort();
-  }, [filterKey, reload]);
+  }, [filterKey, kind, query, status, page, pageSize, category]);
   useEffect(() => {
     if (!Object.keys(changes).length) return;
     const warn = (e) => {
@@ -193,6 +192,7 @@ export default function PageRobotsManager() {
     setChanges({});
     setSelected([]);
     setConfirm(null);
+    setError("");
     action();
     setNotice("");
   }

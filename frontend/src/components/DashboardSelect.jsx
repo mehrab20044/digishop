@@ -66,6 +66,7 @@ const DashboardSelect = forwardRef(function DashboardSelect(
     [forwardedRef],
   );
 
+  const ariaLabel = props["aria-label"];
   const sync = useCallback(() => {
     const el = native.current;
     if (!el) return;
@@ -91,7 +92,7 @@ const DashboardSelect = forwardRef(function DashboardSelect(
       ?.querySelectorAll(".ds-control,select,button,input,small")
       .forEach((node) => node.remove());
     const label =
-      props["aria-label"] || labelNode?.textContent?.trim() || "انتخاب گزینه";
+      ariaLabel || labelNode?.textContent?.trim() || "انتخاب گزینه";
     const disabled = el.matches(":disabled");
     const signature = JSON.stringify([rows, disabled, label]);
     setModel((previous) =>
@@ -99,7 +100,7 @@ const DashboardSelect = forwardRef(function DashboardSelect(
         ? previous
         : { rows, disabled, label, signature },
     );
-  }, [props["aria-label"]]);
+  }, [ariaLabel]);
 
   useLayoutEffect(() => {
     sync();
@@ -151,7 +152,7 @@ const DashboardSelect = forwardRef(function DashboardSelect(
     setExpanded(new Set([...categoryAncestors(model.rows, values), ...values]));
     const selectedRow = model.rows.find((row) => row.selected && row.value);
     if (selectedRow) setActive(selectedRow.index);
-  }, [tree, open, model.signature]);
+  }, [tree, open, model.rows]);
 
   useEffect(() => {
     if (tree && open && active >= 0)

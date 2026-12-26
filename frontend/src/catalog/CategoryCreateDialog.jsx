@@ -26,6 +26,7 @@ export default function CategoryCreateDialog({
 
   useEffect(() => {
     if (!open) return;
+    const opener = trigger.current;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     firstInput.current?.focus();
@@ -68,7 +69,7 @@ export default function CategoryCreateDialog({
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", keydown);
-      trigger.current?.focus();
+      opener?.focus();
     };
   }, [open]);
 
