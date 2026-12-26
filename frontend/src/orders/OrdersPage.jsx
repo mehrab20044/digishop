@@ -19,24 +19,21 @@ export default function OrdersPage() {
   const page =
     Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
 
+  return <OrderList key={page} page={page} />;
+}
+
+function OrderList({ page }) {
   const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(() => hasSession() ? "" : "برای مشاهدهٔ سفارش‌ها وارد حساب مشتری شوید.");
+  const [loading, setLoading] = useState(hasSession);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!hasSession()) {
-      setError("برای مشاهدهٔ سفارش‌ها وارد حساب مشتری شوید.");
-      setLoading(false);
-      return undefined;
-    }
+    if (!hasSession()) return;
 
     let active = true;
     const controller = new AbortController();
 
-    setLoading(true);
-    setError("");
-    setData(null);
 
     loadOrders({ page, signal: controller.signal })
       .then((result) => {
@@ -112,7 +109,7 @@ export default function OrdersPage() {
                   type="button"
                   disabled={loading}
                   onClick={() =>
-                    setAttempt((value) => value + 1)
+                    { setLoading(true); setError(""); setAttempt((value) => value + 1); }
                   }
                 >
                   تلاش دوباره

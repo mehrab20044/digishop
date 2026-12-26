@@ -1,0 +1,50 @@
+name: digishop-portfolio
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: portfolio
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - portfolio_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio -d portfolio"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  web:
+    image: ${PORTFOLIO_IMAGE:-digishop-portfolio-web}
+    build: .
+    command:
+      - sh
+      - -ec
+      - |
+        export DJANGO_SECRET_KEY=$$(python -c 'import secrets; print(secrets.token_urlsafe(64))')
+        export JWT_SIGNING_KEY=$$(python -c 'import secrets; print(secrets.token_urlsafe(64))')
+        test -f frontend/dist/index.html
+        python manage.py migrate --noinput
+        python manage.py seed_portfolio
+        exec python manage.py runserver 0.0.0.0:8000 --noreload
+    ports:
+      - "127.0.0.1:5174:8000"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.portfolio
+      POSTGRES_HOST: db
+      POSTGRES_DB: portfolio
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      SITE_PUBLIC_URL: http://127.0.0.1:5174
+      OTP_CONSOLE_ENABLED: "true"
+      SMS_BACKEND: console
+      PAYMENTS_FAKE_ENABLED: "true"
+    volumes:
+      - .:/app:ro
+      - portfolio_media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  portfolio_db:
+  portfolio_media:

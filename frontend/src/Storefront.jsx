@@ -135,6 +135,12 @@ function ProductImage({ src, name, eager = false }) {
 function Header({ search }) {
   return (
     <>
+      {document.querySelector('meta[name="portfolio-demo"]') && (
+        <aside className="sf-demo" aria-label="نسخهٔ نمایشی">
+          <span>نسخهٔ نمایشی · پرداخت و ارسال آزمایشی</span>
+          <span>۱۰٪ تخفیف با کد <bdi dir="ltr">DEMO10</bdi></span>
+        </aside>
+      )}
       <header className="sf-header">
         <div className="sf-container sf-header-main">
           <a className="sf-brand" href="/" aria-label="دیجی‌شاپ، صفحهٔ اصلی">

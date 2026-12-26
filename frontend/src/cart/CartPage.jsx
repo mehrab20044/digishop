@@ -7,7 +7,7 @@ import {
   number,
   safeImage,
 } from "../storefront/store-api";
-import { useCart } from "./CartProvider";
+import { useCart } from "./useCart";
 
 function CartImage({ image, name }) {
   const [failed, setFailed] = useState(false);

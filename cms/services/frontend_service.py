@@ -22,11 +22,13 @@ class Assets(HTMLParser):
 
 
 def frontend_assets():
-    if settings.DEBUG:
+    if settings.DEBUG and not getattr(settings, "PORTFOLIO_DEMO", False):
         return mark_safe('<script type="module" src="/src/main.jsx"></script>')
     path = Path(settings.BASE_DIR) / "frontend/dist/index.html"
     if not path.is_file():
         return ""
     parser = Assets()
-    parser.feed(path.read_text())
+    if getattr(settings, "PORTFOLIO_DEMO", False):
+        parser.tags.append('<meta name="portfolio-demo" content="true">')
+    parser.feed(path.read_text(encoding="utf-8"))
     return mark_safe("".join(str(tag) for tag in parser.tags))

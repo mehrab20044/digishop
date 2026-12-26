@@ -1,3 +1,4 @@
+import process from "node:process";
 import canonicalSEO from "./canonical-seo-plugin.js";
 import pageShell from "./page-shell-plugin.js";
 import categorySEO from "./category-seo-plugin.js";

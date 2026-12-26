@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { money } from "../storefront/store-api";
-import { useCart } from "./CartProvider";
+import { useCart } from "./useCart";
 import { newCartRequestId } from "./cart-api";
 import "./quantity-control.css";
 

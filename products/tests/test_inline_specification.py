@@ -9,7 +9,7 @@ class InlineSpecificationTests(TestCase):
     def setUp(self):
         from unittest.mock import patch
         fixtures.CatalogWorkflowTests.setUp(self)
-        lock = patch("products.services.inline_specification.category_tree_write_lock", fixtures.test_lock)
+        lock = patch("products.services.inline_specification.category_tree_write_lock", fixtures.noop_catalog_lock)
         lock.start()
         self.addCleanup(lock.stop)
     call = fixtures.CatalogWorkflowTests.call

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import HubIcon from "../customer-hub/Icons";
-import { useCart } from "../cart/CartProvider";
+import { useCart } from "../cart/useCart";
 import { subscribeStoreLocation } from "./store-navigation";
 import { number } from "./store-api";
 

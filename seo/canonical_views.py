@@ -62,6 +62,8 @@ def storefront_document(request, pk=None):
     if not index.is_file():
         return HttpResponse("Frontend build missing. Run npm run build.", status=503)
     html = index.read_text(encoding="utf-8")
+    if getattr(settings, "PORTFOLIO_DEMO", False):
+        html = html.replace("</head>", '<meta name="portfolio-demo" content="true"></head>')
     response = HttpResponse(inject_canonical(html, data))
     response["Cache-Control"] = "no-cache"
     response["X-Robots-Tag"] = data["robots"]

@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { addToCart, loadCart, removeCartItem, updateCartItem } from './cart-api';
 import './cart.css';
 
-const CartContext = createContext(null);
+import { CartContext, useCart } from './useCart';
 
 export function CartProvider({ children }) {
   const [cart, setCart] = useState(null);
@@ -54,12 +54,6 @@ export function CartProvider({ children }) {
     update: (id, quantity) => perform(() => updateCartItem(id, quantity)),
     remove: id => perform(() => removeCartItem(id)),
   }}>{cart?.notices?.length > 0 && <div className="sf-merge-notices" dir="rtl" role="status">{cart.notices.map((notice, index) => <p key={index}>{notice}</p>)}<a href="/cart">بررسی سبد خرید</a></div>}{children}</CartContext.Provider>;
-}
-
-export function useCart() {
-  const value = useContext(CartContext);
-  if (!value) throw new Error('Cart components must be inside CartProvider.');
-  return value;
 }
 
 export function CartBadge() {

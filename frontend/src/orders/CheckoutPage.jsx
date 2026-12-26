@@ -4,7 +4,7 @@ import PayOrderButton from "../payments/PayOrderButton";
 import { useEffect, useRef, useState } from "react";
 
 import { getProfile, hasSession } from "../customerAuth";
-import { useCart } from "../cart/CartProvider";
+import { useCart } from "../cart/useCart";
 import { money, number } from "../storefront/store-api";
 import { createOrder, previewOrder } from "./order-api";
 import "./orders.css";
