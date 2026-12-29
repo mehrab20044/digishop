@@ -2,14 +2,15 @@ import { useEffect, useState } from "react";
 import { Context, DEFAULT_THEME, readBootstrap, useStoreTheme } from "./theme";
 import "./store-theme.css";
 export function StoreThemeProvider({ children, override }) {
-  const [theme, setTheme] = useState(() => readBootstrap()?.theme || DEFAULT_THEME);
+  const [theme, setTheme] = useState(() => readBootstrap()?.theme || null);
   useEffect(() => {
     if (override || readBootstrap()?.theme) return undefined;
     const controller = new AbortController();
-    fetch("/api/v1/content/theme/", { signal: controller.signal, cache: "no-store" }).then(response => { if (!response.ok) throw new Error("theme"); return response.json(); }).then(setTheme).catch(() => {});
-    return () => controller.abort();
+    const fallback = setTimeout(() => setTheme(value => value || DEFAULT_THEME), 3000);
+    fetch("/api/v1/content/theme/", { signal: controller.signal, cache: "no-store" }).then(response => { if (!response.ok) throw new Error("theme"); return response.json(); }).then(setTheme).catch(() => { if (!controller.signal.aborted) setTheme(DEFAULT_THEME); });
+    return () => { clearTimeout(fallback); controller.abort(); };
   }, [override]);
-  return <Context.Provider value={override || theme}>{children}</Context.Provider>;
+  return <Context.Provider value={override || theme || { ...DEFAULT_THEME, pending: true }}>{children}</Context.Provider>;
 }
 export function ThemeBanner() {
   const { banner } = useStoreTheme();

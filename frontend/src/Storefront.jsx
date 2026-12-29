@@ -2,6 +2,7 @@ import StoreError from "./pages/StoreError";
 import useStore from "./storefront/useStore";
 import StoreMark from "./appearance/StoreMark";
 import CategoryDirectory from "./storefront/CategoryDirectory";
+import StoreLoader from "./storefront/StoreLoader";
 import StoreHome from "./storefront/StoreHome";
 import { StoreThemeProvider } from "./appearance/StoreTheme";
 import {
@@ -15,7 +16,7 @@ import QuickView from "./storefront/QuickView";
 
 import { CartProvider, CartBadge } from "./cart/CartProvider";
 import CartPage from "./cart/CartPage";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import {
   catalogHref,
   cover,
@@ -27,7 +28,6 @@ import "./storefront/storefront.css";
 import StoreCustomerLink from "./StoreCustomerLink";
 import StoreSearch from "./storefront/StoreSearch";
 import MobileNav from "./storefront/MobileNav";
-import HubIcon from "./customer-hub/Icons";
 import CategoryMenu from "./storefront/CategoryMenu";
 
 import { useStoreLocation } from "./storefront/store-navigation";
@@ -151,7 +151,6 @@ function Header({ search }) {
             </span>
           </a>
           <StoreSearch key={search} search={search}><Icon name="search" /></StoreSearch>
-          <a className="ds-favorites" href="/account?tab=favorites" aria-label="علاقه‌مندی‌ها"><HubIcon name="heart" /></a>
           <StoreCustomerLink />
           <CartBadge />
         </div>
@@ -161,9 +160,8 @@ function Header({ search }) {
         >
           <CategoryMenu />
           <a href="/products" aria-label="همهٔ محصولات"><span><span className="ds-all-prefix">همهٔ </span>محصولات</span></a>
-          <a href="/products?in_stock=true">کالاهای موجود</a>
+          <a href="/products?ordering=-sales">پرفروش‌ترین‌ها</a>
           <a href="/products?ordering=-created_at">جدیدترین‌ها</a>
-          <a href="/orders" className="ds-orders"><HubIcon name="orders" size={18} /> پیگیری سفارش</a>
         </nav>
       </header>
     </>
@@ -252,6 +250,7 @@ function Skeletons() {
     <div
       className="sf-products"
       role="status"
+      data-page-pending=""
       aria-label="در حال دریافت محصولات"
     >
       {[1, 2, 3, 4].map((key) => (
@@ -298,6 +297,7 @@ function Catalog({ search }) {
   const count = list.data?.count ?? rows.length;
   return (
     <CatalogLayout search={search} categories={categoryRows} count={list.data ? count : null}>
+      {!categories.data && !categories.error && <span hidden data-page-pending="" />}
       {categories.error && (
         <div className="sf-inline-error" role="alert">
           فهرست دسته‌بندی‌ها دریافت نشد. <button onClick={categories.retry}>تلاش مجدد</button>
@@ -348,13 +348,39 @@ function ProductDetail({ id }) {
   const result = useStore(`products/${id}/`);
   if (result.error)
     return <StoreError subject="محصول" error={result.error} retry={result.retry} />;
-  if (!result.data)
-    return (
-      <div className="sf-message" role="status">
-        در حال دریافت محصول…
-      </div>
-    );
+  if (!result.data) return <ProductPlaceholder />;
   return <ProductContent ImageView={ProductImage} key={id} product={result.data} />;
+}
+
+function ProductPlaceholder() {
+  return <div className="sf-product-placeholder" data-page-pending="" aria-hidden="true">
+    <div /><div><i /><i /><i /></div><div />
+  </div>;
+}
+
+// Keep the last complete route mounted until its replacement can be painted.
+function StorePages({ route, product, children }) {
+  const [shown, setShown] = useState(null);
+  const pending = shown?.route !== route;
+  const previous = pending && shown;
+  const ready = useCallback(() => setShown({ route, children }), [route, children]);
+  const pages = previous ? [previous, { route, children }] : [{ route, children }];
+  return <>
+    {pending && <StoreLoader key={route} initial={!shown} product={product} onReady={ready} />}
+    <main id="sf-main" tabIndex={-1} className="sf-container" aria-busy={pending}>
+      <div className="sf-route-stage">
+        {pages.map(page => {
+          const outgoing = page.route !== route;
+          return <div key={page.route} inert={pending}
+            className={outgoing ? "sf-outgoing" : previous ? "sf-incoming" : undefined}>
+            <Suspense fallback={product ? <ProductPlaceholder /> : <span hidden data-page-pending="" />}>
+              {page.children}
+            </Suspense>
+          </div>;
+        })}
+      </div>
+    </main>
+  </>;
 }
 
 export default function Storefront() {
@@ -458,11 +484,9 @@ export default function Storefront() {
 
   return (
     <StoreLayout>
-      <main id="sf-main" tabIndex={-1} className="sf-container">
-        <Suspense fallback={<div className="sf-message" role="status">در حال بارگذاری صفحه…</div>}>
-          {content}
-        </Suspense>
-      </main>
+      <StorePages route={pathname + search} product={Boolean(detail)}>
+        {content}
+      </StorePages>
     </StoreLayout>
   );
 }
@@ -506,6 +530,7 @@ function ThemedShell({ children, standalone, preview, linksOverride }) {
       }
       onSubmitCapture={preview ? (event) => event.preventDefault() : undefined}
     >
+      {theme.pending && <span hidden data-page-pending="" />}
       <StoreExperience motion={theme.motion} />
       <a className="sf-skip" href="#sf-main">
         رفتن به محتوای اصلی

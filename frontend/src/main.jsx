@@ -3,6 +3,7 @@ import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 
 import "./index.css";
+import StoreLoader from "./storefront/StoreLoader";
 import Storefront, { StoreLayout } from "./Storefront";
 
 import { CustomerPortal, CustomerHub, ManagementLogin, ManagementWorkspace } from "./LazyScreens";
@@ -13,7 +14,10 @@ let screen;
 if (pathname === "/login") {
   screen = (
     <StoreLayout standalone>
-      <CustomerPortal />
+      <StoreLoader />
+      <Suspense fallback={<span hidden data-page-pending="" />}>
+        <CustomerPortal />
+      </Suspense>
     </StoreLayout>
   );
 } else if (
@@ -24,7 +28,10 @@ if (pathname === "/login") {
 ) {
   screen = (
     <StoreLayout>
-      <CustomerHub />
+      <StoreLoader />
+      <Suspense fallback={<span hidden data-page-pending="" />}>
+        <CustomerHub />
+      </Suspense>
     </StoreLayout>
   );
 } else if (pathname === "/management/login") {

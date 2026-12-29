@@ -22,16 +22,14 @@ function subscribe(listener) {
 
 export default function MobileNav() {
   const { cart } = useCart();
-  const { pathname, search } = new URL(useSyncExternalStore(subscribe, () => window.location.href));
+  const { pathname } = new URL(useSyncExternalStore(subscribe, () => window.location.href));
   const path = pathname.replace(/\/+$/, "") || "/";
-  const favorite = path === "/account" && new URLSearchParams(search).get("tab") === "favorites";
   const count = cart?.item_count || 0;
   const items = [
     ["/", "خانه", <SymbolIcon path="M3 10 12 3l9 7v11h-6v-7H9v7H3Z" />, path === "/"],
     ["/categories", "دسته‌ها", <SymbolIcon path="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />, path === "/categories" || path.startsWith("/products/category/")],
     ["/cart", "سبد خرید", <SymbolIcon path="M5 7h14l1 14H4ZM8 8V6a4 4 0 0 1 8 0v2" />, path === "/cart" || path === "/checkout"],
-    ["/account?tab=favorites", "علاقه‌مندی‌ها", <HubIcon name="heart" />, favorite],
-    ["/account", "حساب من", <HubIcon name="user" />, !favorite && /^\/(account|login|orders)(\/|$)/.test(path)],
+    ["/account", "حساب من", <HubIcon name="user" />, /^\/(account|login|orders)(\/|$)/.test(path)],
   ];
   return <nav className="ds-bottom" aria-label="ناوبری موبایل">
     {items.map(([href, label, icon, active]) =>

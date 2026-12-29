@@ -31,6 +31,7 @@ export function Rail({ children, title, type = "" }) {
   }, [children]);
   function slide(direction) {
     const node = track.current;
+    node.classList.remove("is-coasting");
     node.scrollBy({ left: direction * node.clientWidth * 0.85 });
   }
   return <div className={"shelf-frame " + type}>

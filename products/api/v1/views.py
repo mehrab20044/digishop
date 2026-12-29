@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.utils import timezone
-from django.db.models import Sum, Avg, Case, Count, Max, Q, TextField, Value, When
+from django.db.models import Sum, Avg, Case, Count, Max, OuterRef, Q, Subquery, TextField, Value, When
 from django.db.models.functions import Replace
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import permissions, serializers
@@ -65,6 +65,19 @@ class ProductSearchFilter(SearchFilter):
 
 
 class ProductOrderingFilter(OrderingFilter):
+    def filter_queryset(self, request, queryset, view):
+        if request.query_params.get(self.ordering_param) != "-sales":
+            return super().filter_queryset(request, queryset, view)
+
+        from orders.models import Order, OrderItem
+
+        # Aggregate separately so joins used by filters cannot multiply units sold.
+        sales = OrderItem.objects.filter(
+            product_id=OuterRef("pk"),
+            order__status__in=[Order.Status.PAID, Order.Status.SHIPPED, Order.Status.DELIVERED],
+        ).order_by().values("product_id").annotate(units=Sum("quantity")).values("units")
+        return queryset.order_by(Subquery(sales).desc(nulls_last=True), "-created_at", "-pk")
+
     def get_ordering(self, request, queryset, view):
         ordering = super().get_ordering(request, queryset, view)
 

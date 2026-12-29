@@ -1,4 +1,5 @@
 .shop-home {
+  --hero-height:clamp(360px,31vw,412px);
   --home-radius:calc(var(--store-radius) * 1.35);
   --home-tone:color-mix(in srgb,var(--store-surface) 82%,var(--store-bg));
   padding-block:22px 10px;
@@ -14,7 +15,8 @@
   display:grid;
   grid-template-columns:1fr 1fr;
   align-items:center;
-  min-height:clamp(340px,30vw,402px);
+  height:var(--hero-height);
+  grid-template-rows:minmax(0,1fr);
   border-radius:var(--home-radius);
   background:linear-gradient(112deg,var(--store-bg),var(--home-tone) 52%,var(--store-surface));
   color:var(--store-text);
@@ -31,6 +33,7 @@
   font-weight:850;
   overflow-wrap:anywhere;
   text-wrap:balance;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
 }
 .home-copy em { font-style:normal; color:color-mix(in srgb,var(--store-primary) 75%,var(--store-text)); }
 .home-copy p { font-size:clamp(15px,1.3vw,18px); line-height:1.9; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
@@ -118,8 +121,8 @@
 @media(max-width:1100px) {
   .home-shelf { grid-template-columns:repeat(6,minmax(0,1fr)); }
   .home-shelf .shelf-track>a { flex-direction:column; gap:5px; }
-  .home-copy { padding-inline-start:8%; }
-  .home-buy { gap:12px; }
+  .home-copy { padding:12px 8% 12px 0; }
+  .home-buy { gap:12px; margin-top:12px; }
   .home-buy strong { font-size:14px; }
   .shop-home .sf-products { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
@@ -130,11 +133,13 @@
 }
 @media(max-width:760px) {
   .shop-home { padding-block:14px 0; gap:20px; }
-  .home-hero,.home-placeholder { min-height:280px; grid-template-columns:56% 44%; }
-  .home-copy { padding:20px 16px 18px 0; }
+  .shop-home { --hero-height:clamp(310px,62vw,350px); }
+  .home-hero,.home-placeholder { grid-template-columns:56% 44%; }
+  .home-copy { padding:0 16px 0 0; }
   .home-kicker { font-size:11px; gap:6px; }
   .home-kicker::before { width:14px; }
   .shop-home .home-copy h2 { font-size:clamp(25px,6.6vw,36px); margin:9px 0; line-height:1.42; }
+  .home-kicker { white-space:nowrap; overflow:hidden; }
   .home-copy p { font-size:13px; line-height:1.8; }
   .home-buy { flex-direction:column-reverse; gap:10px; align-items:flex-start; margin-top:10px; }
   .home-buy strong { font-size:13px; }

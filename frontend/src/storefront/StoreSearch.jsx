@@ -105,7 +105,6 @@ export default function StoreSearch({ search, children }) {
     {value && <button type="button" className="ds-clear" aria-label="پاک کردن عبارت" onClick={() => {
       setValue(""); input.current.focus(); setOpen(true);
     }}>×</button>}
-    <button className="ds-go" type="submit">جست‌وجو</button>
     {open && <Suggestions id={resultsId} key={query} query={query} close={close} />}
   </form>;
 }

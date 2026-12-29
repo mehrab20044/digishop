@@ -256,7 +256,7 @@ export default function CustomerPortal() {
         </div>
 
           {screen === "loading" && (
-            <p role="status" className="signin-status">
+            <p data-page-pending="" role="status" className="signin-status">
               در حال بررسی حساب کاربری…
             </p>
           )}

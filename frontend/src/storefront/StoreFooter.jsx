@@ -9,7 +9,6 @@ const FALLBACK = {
   description: "محصولات را بررسی کنید و انتخاب مناسب خود را پیدا کنید.",
   columns: [{ title: "راهنمای خرید", links: [
     { title: "محصولات", url: "/products" },
-    { title: "پیگیری سفارش", url: "/account?tab=orders" },
   ] }],
   services: [], socials: [],
 };

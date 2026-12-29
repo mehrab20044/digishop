@@ -249,7 +249,7 @@ export default function CheckoutPage() {
   if (loading) {
     return (
       <section className="sf-orders buy">
-        <div className="sf-order-empty" role="status">
+        <div className="sf-order-empty" data-page-pending="" role="status">
           <p>در حال دریافت اطلاعات خرید…</p>
         </div>
       </section>

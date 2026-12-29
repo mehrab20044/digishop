@@ -150,7 +150,7 @@ export default function FakePaymentPage({ paymentId }) {
       </div>
 
       {loading && (
-        <div className="sf-order-empty" role="status">
+        <div className="sf-order-empty" data-page-pending="" role="status">
           <p>در حال دریافت اطلاعات پرداخت…</p>
         </div>
       )}

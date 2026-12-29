@@ -24,7 +24,7 @@ function Arrow() {
 
 function Spotlight({ items }) {
   const [selected, setSelected] = useState(0);
-  const drag = useSlideDrag(move);
+  const drag = useSlideDrag(move, items.length > 1);
   const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [hovering, setHovering] = useState(false);
   useEffect(() => {
@@ -82,7 +82,8 @@ function SectionTitle({ title, href, label }) {
 }
 
 function CategoryShelf({ products }) {
-  const { data } = useCategoryTree();
+  const { data, error } = useCategoryTree();
+  if (!data && !error) return <span hidden data-page-pending="" />;
   const tree = flattenCategoryTree(data || []);
   const featured = tree.filter(c => c.is_home_featured)
     .sort((a,b) => a.home_featured_order - b.home_featured_order || a.id - b.id);
@@ -147,8 +148,8 @@ export default function StoreHome({ products, brands = [], hotIds = [], offer, l
     .sort((a, b) => b.length - a.length).slice(0, 2);
   const picks = [...groups.values()].map(group => group.at(-1));
   const deals = [...available].sort((a, b) => a.effective_price - b.effective_price).slice(0, 10);
-  return <HomeBanners>{({hero, tiles, bottom}) =>
-    <div className="shop-home">
+  return <HomeBanners>{({hero, tiles, bottom, pending}) =>
+    <div className="shop-home" data-page-pending={loading || pending ? "" : undefined}>
       <h1 className="home-reader">فروشگاه اینترنتی دیجی‌شاپ</h1>
       {hero || (loading ? <div className="home-placeholder" role="status">در حال بارگذاری ویترین…</div>
         : slides.length > 0 && <Spotlight items={slides} />)}

@@ -2,6 +2,7 @@ import { useSlideDrag } from "../storefront/useSlideDrag";
 import { Chevron } from "../storefront/HomeRails";
 import { useEffect, useRef, useState } from "react";
 import "./banners.css";
+import "./campaign.css";
 
 
 export function BannerCard({ banner, eager = false, onFailure }) {
@@ -111,6 +112,20 @@ export function BannerCard({ banner, eager = false, onFailure }) {
     }
   }
 
+  if (!isVideo && banner.placement === "hero" && banner.show_text && banner.layout === "split" && banner.href) {
+    return <a className="campaign" data-campaign={banner.id} href={banner.href}>
+      <div className="campaign-copy">
+        {banner.body && <bdi dir="auto">{banner.body}</bdi>}
+        <h2>{banner.title}</h2>
+        <span>{banner.button_label || "مشاهده"} <Chevron /></span>
+      </div>
+      <div className="campaign-art">
+        <i aria-hidden="true" />
+        {media}
+      </div>
+    </a>;
+  }
+
   return (
     <div className="ad-banner">
       {banner.href ? (
@@ -146,12 +161,14 @@ const EMPTY_BANNERS = {
   bottom: [],
 };
 
+let lastFeed;
 function useBannerFeed() {
-  const [data, setData] = useState(EMPTY_BANNERS);
+  const [data, setData] = useState(() => lastFeed && Date.now() < lastFeed.until ? lastFeed.data : null);
 
   useEffect(() => {
     const controller = new AbortController();
     let timer;
+    const fallback = setTimeout(() => setData(value => value || EMPTY_BANNERS), 4000);
 
     async function load() {
       let delay = 15000;
@@ -170,7 +187,7 @@ function useBannerFeed() {
 
         if (controller.signal.aborted) return;
 
-        setData(result);
+        setData(result || EMPTY_BANNERS);
         delay = 60000;
 
         if (result.next_change_at && result.server_time) {
@@ -182,8 +199,10 @@ function useBannerFeed() {
             delay = Math.max(1000, Math.min(60000, remaining + 100));
           }
         }
+        lastFeed = { data: result, until: Date.now() + delay };
       } catch {
         if (!controller.signal.aborted) {
+          lastFeed = null;
           // بنر زمان‌دارِ قدیمی پس از قطع ارتباط باقی نماند.
           setData(EMPTY_BANNERS);
         }
@@ -198,6 +217,7 @@ function useBannerFeed() {
 
     return () => {
       controller.abort();
+      clearTimeout(fallback);
       window.clearTimeout(timer);
     };
   }, []);
@@ -207,7 +227,7 @@ function useBannerFeed() {
 
 function BannerSlider({ rows, onFailure }) {
   const [index, setIndex] = useState(0);
-  const drag = useSlideDrag(step => goTo(current + step));
+  const drag = useSlideDrag(step => goTo(current + step), rows.length > 1);
   const [interacting, setInteracting] = useState(false);
   const [playing, setPlaying] = useState(false);
 
@@ -234,6 +254,7 @@ function BannerSlider({ rows, onFailure }) {
   }, [rows.length, current, interval, interacting, playing]);
 
   if (!rows.length) return null;
+  const next = rows[(current + 1) % rows.length];
 
   function goTo(next) {
     setPlaying(false);
@@ -262,6 +283,8 @@ function BannerSlider({ rows, onFailure }) {
       onPauseCapture={() => setPlaying(false)}
       onEndedCapture={() => setPlaying(false)}
     >
+      {rows.length > 1 && next.media_type === "image" && next.image_url &&
+        <link rel="prefetch" as="image" href={next.image_url} />}
       <BannerCard
         key={rows[current].id}
         banner={rows[current]}
@@ -308,7 +331,7 @@ function BannerSlider({ rows, onFailure }) {
 
 export function Promotions({ placement }) {
   const data = useBannerFeed();
-  return <Placement placement={placement} rows={data[placement] || []} />;
+  return <Placement placement={placement} rows={data?.[placement] || []} />;
 }
 
 function mediaKey(row) {
@@ -318,7 +341,8 @@ function mediaKey(row) {
 }
 
 export function HomeBanners({ children }) {
-  const data = useBannerFeed();
+  const feed = useBannerFeed();
+  const data = feed || EMPTY_BANNERS;
   const [failed, setFailed] = useState([]);
   const hero = (data.hero || []).filter(row => mediaKey(row) && !failed.includes(mediaKey(row)));
   function markFailed(event) {
@@ -327,6 +351,7 @@ export function HomeBanners({ children }) {
     if (row) setFailed(previous => [...previous, mediaKey(row)]);
   }
   return children({
+    pending: !feed,
     hero: hero.length ? <BannerSlider rows={hero} onFailure={markFailed} /> : null,
     tiles: data.tiles?.length ? <Placement placement="tiles" rows={data.tiles} /> : null,
     bottom: data.bottom?.length ? <Placement placement="bottom" rows={data.bottom} /> : null,

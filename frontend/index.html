@@ -5,6 +5,25 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>دیجی‌شاپ</title>
+    <style>
+      @media (scripting: enabled) {
+        #root > .sf-category-description { display: none; }
+      }
+      #root:empty::before, #root:has(> .sf-category-description)::before {
+        content:""; position:fixed; inset:0; margin:auto; width:6px; height:6px;
+        border-radius:50%; background:#8d989a; box-shadow:-11px 0 #8d989a88,11px 0 #8d989a88;
+      }
+      @media(prefers-reduced-motion:no-preference) {
+        #root:empty::before, #root:has(> .sf-category-description)::before { animation:boot-dots .96s ease-in-out infinite alternate; }
+        @keyframes boot-dots {
+          from { box-shadow:-11px 0 #8d989a55,11px -2px #8d989a; }
+          to { box-shadow:-11px -2px #8d989a,11px 0 #8d989a55; }
+        }
+      }
+      @media (scripting: none) {
+        #root::before { display: none; }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

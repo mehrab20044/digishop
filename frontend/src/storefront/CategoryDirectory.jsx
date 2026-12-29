@@ -56,7 +56,7 @@ export default function CategoryDirectory({ search }) {
     ? flat.filter(node => normalizeCategory(node.name).includes(query))
     : current?.children || directoryRoots(data);
   return (
-    <section className="cat-directory" aria-labelledby="cat-directory-title">
+    <section className="cat-directory" data-page-pending={!data && !error ? "" : undefined} aria-labelledby="cat-directory-title">
       <nav className="cat-trail" aria-label="مسیر دسته‌بندی">
         <a href="/">فروشگاه</a>
         {current && <a href="/categories">همهٔ دسته‌ها</a>}

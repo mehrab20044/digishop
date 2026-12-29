@@ -8,6 +8,8 @@ from PIL import Image
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from cms.models import BannerSet, PageImage
+from cms.services.banner_service import public_banners
 from products.management.commands import seed_market_catalog as seed
 from products.models import Product
 
@@ -28,15 +30,30 @@ def test_market_catalog_offline_replay(tmp_path, settings, monkeypatch):
         "reviews": [[4, "دیدگاه تستی"]],
     }
     (tmp_path / "products.json").write_text(json.dumps([sample]))
+    (tmp_path / "banners.json").write_text(json.dumps([
+        {"code": sample["code"], "title": "عنوان نمونه", "model": "Test 100"},
+    ]))
     with ZipFile(tmp_path / "gallery.zip", "w") as archive:
         archive.writestr(name, content)
     with patch.object(seed, "urlopen", side_effect=AssertionError):
         call_command("seed_market_catalog", offline=True, stdout=StringIO())
         product = Product.objects.get()
+        hero, = public_banners()["hero"]
+        assert hero["title"] == "عنوان نمونه"
+        assert hero["href"] == f"/products/{product.pk}"
+        assert hero["image_url"] == PageImage.objects.get().file.url
+        revision = BannerSet.objects.get().revision
+        banner_file = PageImage.objects.get().file
+        banner_file.storage.delete(banner_file.name)
         photo = product.images.get()
         photo.image.storage.delete(photo.image.name)
         product.variants.update(stock=7)
         call_command("seed_market_catalog", offline=True, stdout=StringIO())
+    assert BannerSet.objects.get().revision == revision
+    assert PageImage.objects.count() == 1
+    restored, = public_banners()["hero"]
+    assert restored["image_id"] == hero["image_id"]
+    assert banner_file.storage.exists(PageImage.objects.get().file.name)
     assert Product.objects.count() == 1
     assert product.variants.get().stock == 7
     assert product.images.count() == 1

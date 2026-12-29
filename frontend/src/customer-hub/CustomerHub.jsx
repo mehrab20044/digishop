@@ -95,7 +95,7 @@ function useLoad(path, revision = 0) {
 }
 function LoadState({ error, retry }) {
   return (
-    <div className="ch-empty" role={error ? "alert" : "status"}>
+    <div className="ch-empty" data-page-pending={error ? undefined : ""} role={error ? "alert" : "status"}>
       <HubIcon name="box" size={34} />
       <p>{error?.message || "در حال دریافت اطلاعات…"}</p>
       {error && (

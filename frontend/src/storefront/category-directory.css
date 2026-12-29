@@ -155,7 +155,7 @@
   }
 }
 
-.sf-root .dg-roots button > .cat-picture {
+.sf-root .dg-roots a > .cat-picture {
   width: 34px;
   height: 34px;
   border-radius: 9px;

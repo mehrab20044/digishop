@@ -25,7 +25,7 @@ function knownCategory(pathname) {
 function CatalogPlaceholder() {
   return (
     <div
-      className="dg-route-loading"
+      className="dg-route-loading" data-page-pending=""
       role="status"
       aria-label="در حال دریافت محصولات"
     >

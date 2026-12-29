@@ -32,6 +32,6 @@ export default function PublicPage({ slug }) {
   }, [slug, attempt, data]);
 
   if (error) return <StoreError error={error} retry={() => { setError(null); setAttempt(value => value + 1); }}/>;
-  if (!data) return <p className="sf-message" role="status">در حال دریافت صفحه…</p>;
+  if (!data) return <p data-page-pending="" className="sf-message" role="status">در حال دریافت صفحه…</p>;
   return <PageContent page={data.page} images={data.images} contact={data.contact}/>;
 }

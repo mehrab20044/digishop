@@ -6,6 +6,7 @@ import CategoryBrowser from "./CategoryBrowser";
 
 const orders = [
   ["-created_at", "جدیدترین"],
+  ["-sales", "پرفروش‌ترین"],
   ["effective_price", "ارزان‌ترین"],
   ["-effective_price", "گران‌ترین"],
   ["created_at", "قدیمی‌ترین"],
@@ -174,7 +175,7 @@ export default function CatalogLayout({ search, categories, count, children }) {
     <CategoryBrowser search={search} />
     <div className="cf-heading">
       <h1>{filters.search ? "نتایج جست‌وجوی «" + filters.search + "»" :
-        filters.brand ? "محصولات " + filters.brand : heading || (ids.length ? "کالاهای انتخابی" : "همهٔ محصولات")}</h1>
+        filters.brand ? "محصولات " + filters.brand : heading || (ids.length ? "کالاهای انتخابی" : ordering === "-sales" ? "پرفروش‌ترین‌ها" : "همهٔ محصولات")}</h1>
       <span role="status">{count == null ? "در حال دریافت…" : number(count) + " محصول"}</span>
     </div>
     <div className="cf-layout">

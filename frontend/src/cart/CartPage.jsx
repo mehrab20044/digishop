@@ -41,7 +41,7 @@ export default function CartPage() {
 
   if (loading) {
     return (
-      <div className="sf-message" role="status">
+      <div className="sf-message" data-page-pending="" role="status">
         در حال دریافت سبد خرید…
       </div>
     );

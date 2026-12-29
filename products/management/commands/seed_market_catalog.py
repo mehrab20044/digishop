@@ -15,6 +15,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from products.management.commands.seed_demo_catalog import named_record
+from products.management.market_banners import seed_market_banners
 from products.management.market_categories import build_market_tree
 from products.models import (
     Attribute, Brand, Category, CategoryAttribute, Product, ProductAttributeValue,
@@ -146,6 +147,8 @@ class Command(BaseCommand):
         if not settings.DEBUG:
             raise CommandError("Local development only.")
         rows = json.loads((ROOT / "products.json").read_text(encoding="utf-8"))
+        banner_path = ROOT / "banners.json"
+        campaigns = json.loads(banner_path.read_text(encoding="utf-8")) if banner_path.exists() else []
         files = {i["file"]: i["url"] for r in rows for i in r["images"]}
         if len(set(r["code"] for r in rows)) != len(rows) or not all(
             re.fullmatch(r"(TLP|DKP)-[0-9]+", r["code"]) and r["images"] and r["variants"]
@@ -189,6 +192,8 @@ class Command(BaseCommand):
                         )
                 if index % 20 == 0:
                     self.stdout.write(f"Processed {index} products")
+            installed = seed_market_banners(campaigns, rows, source)
+            self.stdout.write(f"New home banners: {installed}")
             categories = build_market_tree(rows)
             if categories:
                 self.stdout.write(f"Market categories: {categories}")
