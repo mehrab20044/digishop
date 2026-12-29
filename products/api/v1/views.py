@@ -1,4 +1,8 @@
-from django.db.models import Avg, Case, Count, Q, TextField, Value, When
+from datetime import timedelta
+
+from django.conf import settings
+from django.utils import timezone
+from django.db.models import Sum, Avg, Case, Count, Max, Q, TextField, Value, When
 from django.db.models.functions import Replace
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import permissions, serializers
@@ -14,7 +18,7 @@ from products.filters import ProductFilter
 from products.services.category_query_service import public_category_tree
 from products.services.product_service import ProductService
 
-from .serializers import CategorySerializer, ProductSerializer
+from .serializers import CategorySerializer, ProductSerializer, ShowcaseSerializer
 
 
 class CategoryViewSet(ReadOnlyModelViewSet):
@@ -101,6 +105,47 @@ class ProductViewSet(ReadOnlyModelViewSet):
     def get_queryset(self):
         queryset = ProductService.catalog_products()
         return ProductFilter._with_effective_price(queryset)
+
+    @action(detail=False, methods=["get"], filter_backends=[], pagination_class=None)
+    def showcase(self, request):
+        from orders.models import Coupon, Order, OrderItem
+
+        now = timezone.now()
+        catalog = self.get_queryset()
+        available = ProductFilter({"in_stock": "true"}, queryset=catalog).qs
+        hot_ids = list(OrderItem.objects.filter(
+            order__status__in=[Order.Status.PAID, Order.Status.SHIPPED, Order.Status.DELIVERED],
+            order__created_at__gte=now - timedelta(days=30),
+            product_id__in=available.values("pk"),
+        ).values("product_id").annotate(sold=Sum("quantity"))
+            .order_by("-sold", "product_id").values_list("product_id", flat=True)[:10])
+        # Rank across the whole available catalog, independently of the recent products limit.
+        brands = list(available.exclude(brand=None).exclude(brand__name="متفرقه")
+                      .values("brand_id", "brand__name")
+                      .annotate(total=Count("pk", distinct=True), sample=Max("pk"))
+                      .order_by("-total", "brand__name")[:12])
+        samples = catalog.in_bulk([row["sample"] for row in brands])
+        serializer = ShowcaseSerializer(context=self.get_serializer_context())
+        top_brands = [
+            {"id": row["brand_id"], "name": row["brand__name"], "count": row["total"],
+             "images": serializer.get_images(samples[row["sample"]])}
+            for row in brands if row["sample"] in samples
+        ]
+        recent = catalog.order_by("-created_at", "-pk").values("pk")[:48]
+        items = catalog.filter(Q(pk__in=recent) | Q(pk__in=hot_ids)).order_by("-created_at", "-pk")
+        offer = None
+        public_code = settings.STOREFRONT_PUBLIC_COUPON or ("LOCAL10" if settings.DEBUG else "")
+        if public_code:
+            offer = Coupon.objects.filter(
+                Q(expires_at__isnull=True) | Q(expires_at__gt=now),
+                code=public_code, active=True, minimum=0,
+            ).values("code", "percent").first()
+        return Response({
+            "results": ShowcaseSerializer(items, many=True, context=self.get_serializer_context()).data,
+            "hot_ids": hot_ids,
+            "top_brands": top_brands,
+            "offer": offer,
+        })
 
     @action(detail=True, methods=["get"], filter_backends=[])
     def reviews(self, request, pk=None):

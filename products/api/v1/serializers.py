@@ -161,3 +161,22 @@ class ProductSerializer(serializers.ModelSerializer):
         else:
             variants = obj.variants.filter(is_active=True).select_related("product").order_by("price", "id")
         return ProductVariantSerializer(variants, many=True).data
+
+
+class ShowcaseSerializer(ProductSerializer):
+    images = serializers.SerializerMethodField()
+
+    def get_images(self, obj):
+        # Quick view and home rails only display the cover, never the entire gallery.
+        images = list(obj.images.all())
+        cover = next((image for image in images if image.is_primary), None)
+        return ProductImageSerializer(
+            [cover] if cover else images[:1], many=True, context=self.context,
+        ).data
+
+    class Meta(ProductSerializer.Meta):
+        fields = (
+            "id", "category", "brand", "name", "slug", "short_description",
+            "image", "images", "stock", "variants", "default_variant", "variant_schema",
+            "is_available", "effective_price",
+        )

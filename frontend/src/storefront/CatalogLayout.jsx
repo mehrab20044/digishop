@@ -19,6 +19,7 @@ function readFilters(params) {
   const ids = [params.get("category"), ...(params.get("categories") || "").split(",")];
   return {
     ids: [...new Set(ids.filter(Boolean))],
+    brand: params.get("brand") || "",
     search: params.get("search") || "",
     min: params.get("min_price") || "",
     max: params.get("max_price") || "",
@@ -30,6 +31,7 @@ function readFilters(params) {
 function href(filters, categories) {
   const { ids, search, min, max, stock, ordering } = filters;
   const query = new URLSearchParams();
+  if (filters.brand) query.set("brand", filters.brand);
   if (search.trim()) query.set("search", search.trim());
   if (min) query.set("min_price", min);
   if (max) query.set("max_price", max);
@@ -162,6 +164,7 @@ export default function CatalogLayout({ search, categories, count, children }) {
   const heading = ids.length === 1 ? name(ids[0]) : null;
   const chips = [
     ...ids.map(id => [name(id) || "دسته " + number(id), {ids:ids.filter(x=>x!==id)}]),
+    filters.brand && [filters.brand, {brand:""}],
     filters.search && ["«" + filters.search + "»", {search:""}],
     min && ["از " + money(min), {min:""}],
     max && ["تا " + money(max), {max:""}],
@@ -171,7 +174,7 @@ export default function CatalogLayout({ search, categories, count, children }) {
     <CategoryBrowser search={search} />
     <div className="cf-heading">
       <h1>{filters.search ? "نتایج جست‌وجوی «" + filters.search + "»" :
-        heading || (ids.length ? "کالاهای انتخابی" : "همهٔ محصولات")}</h1>
+        filters.brand ? "محصولات " + filters.brand : heading || (ids.length ? "کالاهای انتخابی" : "همهٔ محصولات")}</h1>
       <span role="status">{count == null ? "در حال دریافت…" : number(count) + " محصول"}</span>
     </div>
     <div className="cf-layout">

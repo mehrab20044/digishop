@@ -77,13 +77,27 @@ def save_with_urls(instance, parent_save, args, kwargs):
     with category_tree_write_lock(), transaction.atomic():
         prepare_slug(instance)
         instance.clean()
-        remember(current_paths())
+        previous = Category.objects.filter(pk=instance.pk).values("parent_id", "slug").first() if instance.pk else None
+        if previous and previous == {"parent_id": instance.parent_id, "slug": instance.slug}:
+            return parent_save(*args, **kwargs)
+
+        before = current_paths() if previous else {}
         result = parent_save(*args, **kwargs)
-        from products.models import Product
-        from products.services.attribute_service import validate_product_specs
-        for product in Product.objects.select_for_update().order_by("pk"):
-            validate_product_specs(product, require_all=product.status == Product.Status.PUBLISHED)
-        remember(current_paths())
+        after = current_paths()
+        if not previous:
+            remember({instance.pk: after[instance.pk]})
+            return result
+
+        changed = {pk for pk, path in after.items() if before.get(pk) != path}
+        remember({pk: before[pk] for pk in changed})
+        remember({pk: after[pk] for pk in changed})
+        # Only a move can change inherited rules, and only inside the moved branch.
+        if previous["parent_id"] != instance.parent_id and changed:
+            from products.models import Product
+            from products.services.attribute_service import validate_product_specs
+            products = Product.objects.select_for_update().filter(category_id__in=changed).order_by("pk")
+            for product in products:
+                validate_product_specs(product, require_all=product.status == Product.Status.PUBLISHED)
         return result
 
 

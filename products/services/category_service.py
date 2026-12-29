@@ -104,19 +104,20 @@ def save_category(*, data, category_id=None):
             raise ValidationError({
                 "sort_order": "ترتیب نمایش باید عدد صحیح نامنفی باشد.",
             })
-        if "is_home_featured" in data:
-            if type(data["is_home_featured"]) is not bool:
-                raise ValidationError({
-                    "is_home_featured": "مقدار باید true یا false باشد."
-                })
 
-        if "home_featured_order" in data:
-            order = data["home_featured_order"]
+    if "is_home_featured" in data:
+        if type(data["is_home_featured"]) is not bool:
+            raise ValidationError({
+                "is_home_featured": "مقدار باید true یا false باشد."
+            })
 
-            if type(order) is not int or not 0 <= order <= 4:
-                raise ValidationError({
-                    "home_featured_order": "ترتیب باید عددی بین ۰ تا ۴ باشد."
-                })
+    if "home_featured_order" in data:
+        order = data["home_featured_order"]
+
+        if type(order) is not int or not 0 <= order <= 5:
+            raise ValidationError({
+                "home_featured_order": "ترتیب باید عددی بین ۰ تا ۵ باشد."
+            })
     related_ids = None
 
     if "related_category_ids" in data:
@@ -142,38 +143,20 @@ def save_category(*, data, category_id=None):
         ):
             if field in data:
                 setattr(category, field, data[field])
-            if category.is_home_featured:
-                featured_count = (
-                    Category.objects
-                    .filter(is_home_featured=True)
-                    .exclude(pk=category.pk)
-                    .count()
-                )
 
-                if featured_count >= 5:
-                    raise ValidationError({
-                        "is_home_featured": (
-                            "حداکثر پنج دسته‌بندی می‌توانند "
-                            "در صفحه اصلی نمایش داده شوند."
-                        )
-                    })
+        if category.is_home_featured:
+            if not category.image:
+                raise ValidationError({"image": "برای نمایش در صفحه اصلی، ابتدا تصویر دسته را ثبت کنید."})
+            if not 1 <= category.home_featured_order <= 5:
+                raise ValidationError({"home_featured_order": "جایگاه باید بین ۱ تا ۵ باشد."})
+            others = Category.objects.filter(is_home_featured=True).exclude(pk=category.pk)
+            if others.count() >= 5:
+                raise ValidationError({"is_home_featured": "حداکثر پنج دسته در صفحه اصلی مجاز است."})
+            if others.filter(home_featured_order=category.home_featured_order).exists():
+                raise ValidationError({"home_featured_order": "این جایگاه قبلاً انتخاب شده است."})
+        else:
+            category.home_featured_order = 0
 
-                order_exists = (
-                    Category.objects
-                    .filter(
-                        is_home_featured=True,
-                        home_featured_order=category.home_featured_order,
-                    )
-                    .exclude(pk=category.pk)
-                    .exists()
-                )
-
-                if order_exists:
-                    raise ValidationError({
-                        "home_featured_order": (
-                            "این جایگاه قبلاً انتخاب شده است."
-                        )
-                    })
         if related_ids is not None:
             if category.pk is not None and category.pk in related_ids:
                 raise ValidationError({

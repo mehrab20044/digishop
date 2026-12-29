@@ -246,6 +246,7 @@ export default function CustomerPortal() {
           <p>سفارش‌ها را پیگیری کنید و کالاهای دلخواهتان را برای بعد نگه دارید.</p>
         </div>
         <section className="signin-card">
+        <a className="signin-back" href="/">→ بازگشت به صفحهٔ اصلی</a>
         <div className="signin-brand">
           <StoreMark />
           <div>

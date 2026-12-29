@@ -43,6 +43,7 @@ import "./storefront/catalog.css";
 import "./orders/purchase.css";
 import "./customer-hub/account.css";
 import "./appearance/store-polish.css";
+import "./storefront/showcase.css";
 
 const ProductContent = lazy(() => import("./storefront/ProductContent"));
 const PublicPage = lazy(() => import("./pages/PublicPage"));
@@ -170,10 +171,13 @@ function Header({ search }) {
 }
 
 function HomePage() {
-  const list = useStore("products/?ordering=-created_at");
+  const list = useStore("products/showcase/");
   return (
     <StoreHome
       products={Array.isArray(list.data) ? list.data : list.data?.results || []}
+      hotIds={list.data?.hot_ids}
+      brands={list.data?.top_brands}
+      offer={list.data?.offer}
       loading={!list.data && !list.error}
       failure={list.error && <StoreError heading="h2" error={list.error} retry={list.retry} />}
       Card={ProductCard}
@@ -274,6 +278,7 @@ function Catalog({ search }) {
   const page = pageNumber(params.get("page"));
   const allowed = [
     "search",
+    "brand",
     "category",
     "categories",
     "category_match",
@@ -420,7 +425,7 @@ export default function Storefront() {
   } else if (detail) {
     content = <ProductDetail id={detail[1]} />;
   } else if (pathname === "/categories") {
-    content = <CategoryDirectory />;
+    content = <CategoryDirectory key={search} search={search} />;
   } else if (pathname.startsWith("/products/category/")) {
     content = (
       <CategoryRoute
@@ -465,20 +470,21 @@ export default function Storefront() {
 export function StoreLayout({
   children,
   themeOverride,
+  standalone = false,
   preview = false,
   linksOverride,
 }) {
   return (
     <CartProvider>
       <StoreThemeProvider override={themeOverride}>
-        <ThemedShell preview={preview} linksOverride={linksOverride}>
+        <ThemedShell standalone={standalone} preview={preview} linksOverride={linksOverride}>
           {children}
         </ThemedShell>
       </StoreThemeProvider>
     </CartProvider>
   );
 }
-function ThemedShell({ children, preview, linksOverride }) {
+function ThemedShell({ children, standalone, preview, linksOverride }) {
   const theme = useStoreTheme();
 
   return (
@@ -505,18 +511,17 @@ function ThemedShell({ children, preview, linksOverride }) {
         رفتن به محتوای اصلی
       </a>
 
-      <Header
+      {!standalone && <Header
         search={
           preview
             ? ""
             : new URLSearchParams(window.location.search).get("search") || ""
         }
-      />
+      />}
 
       {children}
 
-      <StoreFooter linksOverride={linksOverride} />
-      <MobileNav />
+      {!standalone && <><StoreFooter linksOverride={linksOverride} /><MobileNav /></>}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { useSlideDrag } from "../storefront/useSlideDrag";
+import { Chevron } from "../storefront/HomeRails";
 import { useEffect, useRef, useState } from "react";
 import "./banners.css";
 
@@ -205,7 +207,7 @@ function useBannerFeed() {
 
 function BannerSlider({ rows, onFailure }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const drag = useSlideDrag(step => goTo(current + step));
   const [interacting, setInteracting] = useState(false);
   const [playing, setPlaying] = useState(false);
 
@@ -215,7 +217,6 @@ function BannerSlider({ rows, onFailure }) {
   useEffect(() => {
     if (
       rows.length < 2 ||
-      paused ||
       interacting ||
       playing ||
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
@@ -230,7 +231,7 @@ function BannerSlider({ rows, onFailure }) {
     }, interval * 1000);
 
     return () => window.clearInterval(timer);
-  }, [rows.length, current, interval, paused, interacting, playing]);
+  }, [rows.length, current, interval, interacting, playing]);
 
   if (!rows.length) return null;
 
@@ -242,8 +243,9 @@ function BannerSlider({ rows, onFailure }) {
   return (
     <section
       className="bn-carousel"
+      {...drag}
       aria-label="پیشنهادهای فروشگاه"
-      onMouseEnter={() => setInteracting(true)}
+      onPointerEnter={event => setInteracting(event.pointerType === "mouse")}
       onMouseLeave={() => {
         setInteracting(
           document.activeElement instanceof Element &&
@@ -274,7 +276,7 @@ function BannerSlider({ rows, onFailure }) {
             aria-label="بنر قبلی"
             onClick={() => goTo(current - 1)}
           >
-            ›
+            <Chevron right />
           </button>
 
           <div className="bn-dots">
@@ -295,17 +297,9 @@ function BannerSlider({ rows, onFailure }) {
             aria-label="بنر بعدی"
             onClick={() => goTo(current + 1)}
           >
-            ‹
+            <Chevron />
           </button>
 
-          <button
-            type="button"
-            className="bn-pause"
-            aria-label={paused ? "شروع نمایش خودکار" : "توقف نمایش خودکار"}
-            onClick={() => setPaused((value) => !value)}
-          >
-            {paused ? "▶" : "Ⅱ"}
-          </button>
         </div>
       )}
     </section>

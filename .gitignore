@@ -37,3 +37,8 @@ staticfiles/
 cart-backup-*/
 .digishop-cart-install.json
 digishop-cart-package/
+
+# Offline store QA assets (copy privately between development machines)
+/local_catalog/gallery.zip
+/local_catalog/gallery.partial
+/.catalog-cache/

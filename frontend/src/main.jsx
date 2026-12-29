@@ -12,7 +12,7 @@ let screen;
 
 if (pathname === "/login") {
   screen = (
-    <StoreLayout>
+    <StoreLayout standalone>
       <CustomerPortal />
     </StoreLayout>
   );

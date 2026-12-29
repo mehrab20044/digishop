@@ -73,4 +73,7 @@ def test_guest_checkout_cancel_retry_and_track():
         assert receipt["total"] == quote["total"]
         product.refresh_from_db()
         assert product.stock == 3
+        feed = api.get("/products/api/v1/products/showcase/")
+        assert feed.status_code == 200
+        assert feed.data["hot_ids"] == ([product.pk] if outcome == "success" else [])
     assert Order.objects.count() == 1

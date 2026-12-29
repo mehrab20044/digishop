@@ -21,6 +21,8 @@ from products.services.category_query_service import (
 
 
 class ProductFilter(django_filters.FilterSet):
+    brand = django_filters.CharFilter(field_name="brand__name", max_length=150)
+
     category = django_filters.ModelChoiceFilter(
         queryset=Category.objects.all(),
         method="filter_category",

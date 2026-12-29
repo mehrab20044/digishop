@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import {
   categoryLink,
+  directoryRoots,
   flattenCategoryTree,
   loadCategoryTree,
   normalizeCategory,
@@ -30,12 +31,23 @@ function GridIcon() {
   );
 }
 
+function Descendants({ nodes }) {
+  if (!nodes?.length) return null;
+  return <ul className="dg-descendants">
+    {nodes.map(node => <li key={node.id}>
+      <a href={categoryLink("", node)}>{node.name}</a>
+      <Descendants nodes={node.children} />
+    </li>)}
+  </ul>;
+}
+
 export default function CategoryMenu() {
   const { data, error, loading, retry } = useCategoryTree();
 
   const [open, setOpen] = useState(false);
   const [rootId, setRootId] = useState(null);
-  const [mobilePath, setMobilePath] = useState([]);
+  const leaveTimer = useRef();
+  const rootTimer = useRef();
   const [query, setQuery] = useState("");
 
   const host = useRef(null);
@@ -44,15 +56,12 @@ export default function CategoryMenu() {
   const focusSearch = useRef(false);
   const panelId = useId();
 
-  const roots = data || [];
+  const roots = directoryRoots(data);
   const flat = flattenCategoryTree(roots);
   const byId = new Map(flat.map((row) => [row.id, row]));
 
-  const firstRoot = roots.find(root => root.is_home_featured) || roots[0];
+  const firstRoot = roots[0];
   const desktopRoot = byId.get(rootId) || byId.get(firstRoot?.id);
-
-  const mobileCurrent = byId.get(mobilePath.at(-1));
-  const mobileRows = mobileCurrent?.children || roots;
 
   const normalizedQuery = normalizeCategory(query);
 
@@ -67,7 +76,9 @@ export default function CategoryMenu() {
   function close(restoreFocus = false) {
     setOpen(false);
     setQuery("");
-    setMobilePath([]);
+    clearTimeout(leaveTimer.current);
+    clearTimeout(rootTimer.current);
+    focusSearch.current = false;
     if (restoreFocus) trigger.current?.focus();
   }
 
@@ -76,11 +87,9 @@ export default function CategoryMenu() {
     loadCategoryTree().catch(() => {});
   }
 
-  function drillInto(node) {
-    setMobilePath(byId.get(node.id)?.path.map((part) => part.id) || [node.id]);
-    setQuery("");
-
-    panel.current?.querySelector(".dg-mobile-body")?.scrollTo?.({ top: 0 });
+  function selectRoot(id) {
+    clearTimeout(rootTimer.current);
+    setRootId(id);
   }
 
   useEffect(() => {
@@ -102,6 +111,10 @@ export default function CategoryMenu() {
     }
 
     function updateHeight() {
+      if (window.innerWidth <= 760) {
+        close();
+        return;
+      }
       const element = panel.current;
       if (!element) return;
 
@@ -134,6 +147,8 @@ export default function CategoryMenu() {
     window.visualViewport?.addEventListener("resize", updateHeight);
 
     return () => {
+      clearTimeout(leaveTimer.current);
+      clearTimeout(rootTimer.current);
       window.cancelAnimationFrame(frame);
       document.removeEventListener("focusin", outside);
       document.removeEventListener("pointerdown", outside);
@@ -144,7 +159,17 @@ export default function CategoryMenu() {
   }, [open]);
 
   return (
-    <div className="dg-category" ref={host}>
+    <div className="dg-category" ref={host}
+      onPointerEnter={event => {
+        clearTimeout(leaveTimer.current);
+        if (!open && event.pointerType === "mouse" && window.innerWidth > 760) show();
+      }}
+      onPointerLeave={event => {
+        if (event.pointerType !== "mouse" || !open) return;
+        leaveTimer.current = setTimeout(() => {
+          if (!host.current?.querySelector("input:focus, :focus-visible")) close();
+        }, 220);
+      }}>
       <button
         ref={trigger}
         type="button"
@@ -152,12 +177,18 @@ export default function CategoryMenu() {
         aria-label="دسته‌بندی کالاها"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => (open ? close() : show())}
+        onClick={event => {
+          if (!open) show();
+          else if (!event.detail || event.nativeEvent.pointerType !== "mouse") close();
+        }}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") {
             event.preventDefault();
-            focusSearch.current = true;
-            show();
+            if (open) panel.current?.querySelector("input")?.focus();
+            else {
+              focusSearch.current = true;
+              show();
+            }
           }
         }}
       >
@@ -180,6 +211,38 @@ export default function CategoryMenu() {
         >
           <div className="dg-panel-heading">
             <strong>دسته‌بندی کالاها</strong>
+            <div className="dg-search">
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+              >
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="پیدا کردن دسته‌بندی…"
+                aria-label="جست‌وجو در دسته‌بندی‌ها"
+                maxLength={100}
+              />
+
+              {query && (
+                <button
+                  type="button"
+                  aria-label="پاک کردن جست‌وجو"
+                  onClick={() => setQuery("")}
+                >
+                  ×
+                </button>
+              )}
+            </div>
             <button
               className="dg-close"
               type="button"
@@ -188,39 +251,6 @@ export default function CategoryMenu() {
             >
               ×
             </button>
-          </div>
-
-          <div className="dg-search">
-            <svg
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden="true"
-            >
-              <circle cx="10.5" cy="10.5" r="6.5" />
-              <path d="m16 16 4 4" />
-            </svg>
-
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="پیدا کردن دسته‌بندی…"
-              aria-label="جست‌وجو در دسته‌بندی‌ها"
-              maxLength={100}
-            />
-
-            {query && (
-              <button
-                type="button"
-                aria-label="پاک کردن جست‌وجو"
-                onClick={() => setQuery("")}
-              >
-                ×
-              </button>
-            )}
           </div>
 
           {error && (
@@ -269,9 +299,15 @@ export default function CategoryMenu() {
                       className={desktopRoot?.id === root.id ? "is-active" : ""}
                       aria-pressed={desktopRoot?.id === root.id}
 
-                      onMouseEnter={() => setRootId(root.id)}
-                      onFocus={() => setRootId(root.id)}
-                      onClick={() => setRootId(root.id)}
+                      onPointerEnter={event => {
+                        if (event.pointerType === "mouse") {
+                          clearTimeout(rootTimer.current);
+                          rootTimer.current = setTimeout(() => selectRoot(root.id), 95);
+                        }
+                      }}
+                      onPointerLeave={() => clearTimeout(rootTimer.current)}
+                      onFocus={() => selectRoot(root.id)}
+                      onClick={() => selectRoot(root.id)}
                     >
                       <CategoryPicture category={root} />
                       <span>{root.name}</span>
@@ -305,97 +341,22 @@ export default function CategoryMenu() {
                               <span aria-hidden="true">‹</span>
                             </a>
 
-                            {(child.children || []).map((grandchild) => (
-                              <div className="dg-subgroup" key={grandchild.id}>
-                                <a href={categoryLink("", grandchild)}>
-                                  {grandchild.name}
-                                </a>
-
-                                {(grandchild.children || []).map((node) => (
-                                  <div className="dg-deep" key={node.id}>
-                                    <a href={categoryLink("", node)}>
-                                      {node.name}
-                                    </a>
-
-                                    {(node.children || []).map((leaf) => (
-                                      <a
-                                        className="dg-leaf"
-                                        key={leaf.id}
-                                        href={categoryLink("", leaf)}
-                                      >
-                                        {leaf.name}
-                                      </a>
-                                    ))}
-                                  </div>
-                                ))}
-                              </div>
-                            ))}
+                            <Descendants nodes={child.children} />
                           </section>
                         ))}
                       </div>
 
                       <div className="ds-shortcuts">
-                        <strong>خرید در {desktopRoot.name}</strong>
                         {[
                           ["in_stock=true", "فقط موجودها"],
                           ["ordering=effective_price", "ارزان‌ترین‌ها"],
                           ["ordering=-created_at", "تازه‌ترین‌ها"],
                         ].map(([filter, title]) =>
-                          <a key={filter} href={categoryLink(filter, desktopRoot)}>{title} <span>←</span></a>
+                          <a key={filter} href={categoryLink(filter, desktopRoot)}>{title}</a>
                         )}
                       </div>
                     </>
                   )}
-                </div>
-              </div>
-
-              <div className="dg-mobile">
-                {mobileCurrent && (
-                  <div className="dg-mobile-path">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setMobilePath((previous) => previous.slice(0, -1))
-                      }
-                    >
-                      → برگشت
-                    </button>
-                    <strong>{mobileCurrent.name}</strong>
-                  </div>
-                )}
-
-                <div className="dg-mobile-body">
-                  {mobileCurrent && (
-                    <a
-                      className="dg-view-all"
-                      href={categoryLink("", mobileCurrent)}
-                    >
-                      همهٔ محصولات {mobileCurrent.name}
-                      <span aria-hidden="true">←</span>
-                    </a>
-                  )}
-
-                  {mobileRows.map((node) => (
-                    <div className="dg-mobile-row" key={node.id}>
-                      <a href={categoryLink("", node)}>
-                        <CategoryPicture category={node} />
-                        {node.name}
-                      </a>
-
-                      {node.children?.length > 0 && (
-                        <button
-                          type="button"
-                          aria-label={`زیرشاخه‌های ${node.name}`}
-                          onClick={() => drillInto(node)}
-                        >
-                          <span>
-                            {node.children.length.toLocaleString("fa-IR")}
-                          </span>
-                          ‹
-                        </button>
-                      )}
-                    </div>
-                  ))}
                 </div>
               </div>
 
