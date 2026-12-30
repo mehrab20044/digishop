@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { useUnsaved } from "./shared";
+import { useUnsaved } from "./useUnsaved";
 import { DefinitionForm } from "./LibraryManager";
 import "./workspace.css";
 export default function CategoryRules({ categoryId }) {

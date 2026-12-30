@@ -21,6 +21,8 @@ from products.services.category_query_service import (
 
 
 class ProductFilter(django_filters.FilterSet):
+    brand = django_filters.CharFilter(field_name="brand__name", max_length=150)
+
     category = django_filters.ModelChoiceFilter(
         queryset=Category.objects.all(),
         method="filter_category",
@@ -88,6 +90,7 @@ class ProductFilter(django_filters.FilterSet):
         return filter_category_branches(
             queryset,
             category_ids,
+            match_any=self.data.get("category_match") == "any",
         )
 
     def filter_in_stock(self, queryset, name, value):

@@ -8,7 +8,7 @@ const normalize = (value) =>
     .replace(/\u200c/g, " ")
     .trim()
     .toLowerCase();
-export function categoryCardPath(rows, value) {
+function categoryCardPath(rows, value) {
   const seen = new Set(),
     path = [];
   let row = rows.find((item) => item.value === value);

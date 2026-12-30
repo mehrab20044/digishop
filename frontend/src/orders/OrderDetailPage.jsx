@@ -55,8 +55,8 @@ function OrderProgress({ status }) {
 
 export default function OrderDetailPage({ orderId }) {
   const [order, setOrder] = useState(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(() => hasSession() ? "" : "برای مشاهدهٔ سفارش وارد حساب مشتری شوید.");
+  const [loading, setLoading] = useState(hasSession);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -72,20 +72,19 @@ export default function OrderDetailPage({ orderId }) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!hasSession()) {
-      setError("برای مشاهدهٔ سفارش وارد حساب مشتری شوید.");
-      setLoading(false);
-      return undefined;
-    }
-
-    let active = true;
-    const controller = new AbortController();
-
+  function retry() {
     setLoading(true);
     setError("");
     setOrder(null);
     setConfirming(false);
+
+    setAttempt(value => value + 1);
+  }
+
+  useEffect(() => {
+    if (!hasSession()) return;
+    let active = true;
+    const controller = new AbortController();
 
     loadOrder(orderId, { signal: controller.signal })
       .then((data) => {
@@ -137,7 +136,7 @@ export default function OrderDetailPage({ orderId }) {
   const pending = order?.status === "pending_payment";
 
   return (
-    <section className="sf-orders">
+    <section className="sf-orders buy">
       <div className="sf-orders-heading">
         <div>
           <h1>جزئیات سفارش</h1>
@@ -171,7 +170,7 @@ export default function OrderDetailPage({ orderId }) {
           <button
             className="sf-button"
             type="button"
-            onClick={() => setAttempt((value) => value + 1)}
+            onClick={retry}
           >
             تلاش دوباره
           </button>
@@ -331,13 +330,16 @@ export default function OrderDetailPage({ orderId }) {
                 <strong>{money(order.subtotal)}</strong>
               </div>
               <div className="sf-order-amount-row">
-                <span>هزینهٔ ارسال</span>
+                <span>{order.shipping_method==="express" ? "ارسال سریع" : "ارسال عادی"}</span>
                 <strong>
                   {order.shipping_cost === 0
                     ? "رایگان"
                     : money(order.shipping_cost)}
                 </strong>
               </div>
+              {order.discount>0 && <div className="sf-order-amount-row buy-saving">
+                <span>تخفیف <bdi>{order.coupon_code}</bdi></span><strong>{money(order.discount)}</strong>
+              </div>}
               <div className="sf-order-amount-row is-total">
                 <span>مبلغ سفارش</span>
                 <strong>{money(order.total)}</strong>
@@ -348,7 +350,7 @@ export default function OrderDetailPage({ orderId }) {
                   <p className="sf-order-deadline">
                     مهلت پرداخت: {formatDate(order.expires_at)}
                   </p>
-                    <PayOrderButton order={order} />
+                    {order.fake_payment_enabled ? <PayOrderButton order={order}/> : <p>درگاه پرداخت غیرفعال است.</p>}
                 </>
               )}
 
@@ -368,9 +370,7 @@ export default function OrderDetailPage({ orderId }) {
                 className="sf-cart-action"
                 type="button"
                 disabled={busy}
-                onClick={() =>
-                  setAttempt((value) => value + 1)
-                }
+                onClick={retry}
               >
                 بررسی دوبارهٔ وضعیت
               </button>

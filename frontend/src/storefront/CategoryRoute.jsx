@@ -1,3 +1,4 @@
+import StoreError from "../pages/StoreError";
 import { useEffect, useState } from "react";
 
 import { API_BASE } from "./store-api";
@@ -24,7 +25,7 @@ function knownCategory(pathname) {
 function CatalogPlaceholder() {
   return (
     <div
-      className="dg-route-loading"
+      className="dg-route-loading" data-page-pending=""
       role="status"
       aria-label="در حال دریافت محصولات"
     >
@@ -53,8 +54,6 @@ export default function CategoryRoute({ pathname, search, renderCatalog }) {
   const category = known || resolved;
 
   useEffect(() => {
-    setError("");
-
     if (knownCategory(pathname)) return;
 
     const controller = new AbortController();
@@ -76,11 +75,7 @@ export default function CategoryRoute({ pathname, search, renderCatalog }) {
       );
 
       if (!response.ok) {
-        throw new Error(
-          response.status === 404
-            ? "دسته‌بندی پیدا نشد."
-            : "دریافت دسته‌بندی انجام نشد.",
-        );
+        throw Object.assign(new Error(), { status: response.status });
       }
 
       const data = await response.json();
@@ -96,11 +91,7 @@ export default function CategoryRoute({ pathname, search, renderCatalog }) {
       .catch((err) => {
         if (!active) return;
 
-        setError(
-          err.name === "AbortError"
-            ? "دریافت دسته‌بندی طول کشید؛ دوباره تلاش کنید."
-            : err.message,
-        );
+        setError(err);
       })
       .finally(() => clearTimeout(timer));
 
@@ -111,29 +102,11 @@ export default function CategoryRoute({ pathname, search, renderCatalog }) {
     };
   }, [pathname, attempt]);
 
-  useEffect(() => {
-    if (!category) return;
-
-    document.title = `${category.name} | دیجی‌شاپ`;
-  }, [category?.id, category?.name, category?.url, pathname]);
-
   if (error && !category) {
-    return (
-      <div className="sf-message" role="alert">
-        <p>{error}</p>
-        <button
-          type="button"
-          className="sf-button"
-          onClick={() => {
-            setError("");
-            setAttempt((value) => value + 1);
-          }}
-        >
-          تلاش دوباره
-        </button>
-        <a href="/products">همهٔ محصولات</a>
-      </div>
-    );
+    return <StoreError subject="دسته‌بندی" error={error} retry={() => {
+      setError("");
+      setAttempt(value => value + 1);
+    }}/>;
   }
 
   if (!category) return <CatalogPlaceholder />;

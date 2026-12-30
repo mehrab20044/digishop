@@ -9,6 +9,7 @@ from django.forms.models import BaseInlineFormSet
 from django.utils.html import format_html
 
 from .models import (
+    ProductReview,
     Attribute,
     Brand,
     Category,
@@ -453,3 +454,14 @@ class CategoryAttributeRuleFormSet(BaseInlineFormSet):
 
 
 CategoryAttributeInline.formset = CategoryAttributeRuleFormSet
+
+
+@admin.register(ProductReview)
+class ProductReviewAdmin(admin.ModelAdmin):
+    list_display = ("product", "rating", "body", "created_at", "approved")
+    list_filter = ("approved", "rating")
+    readonly_fields = ("author", "product", "body", "rating", "created_at")
+    list_editable = ("approved",)
+
+    def has_add_permission(self, request):
+        return False

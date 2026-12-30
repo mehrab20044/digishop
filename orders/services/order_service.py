@@ -3,6 +3,7 @@ import json
 from datetime import timedelta
 from uuid import UUID
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -16,7 +17,7 @@ from accounts.models import Address
 from accounts.services.profile_service import require_complete_profile
 from cart.models import Cart
 from cart.services import MAX_LINES
-from orders.models import Order, OrderItem, StoreSettings
+from orders.models import Coupon, Order, OrderItem, StoreSettings
 from products.models import Product, ProductVariant
 
 User = get_user_model()
@@ -53,7 +54,26 @@ def _checkout_settings():
             "Configure the store shipping cost before enabling checkout."
         )
 
-    return store_settings.shipping_cost, 120
+    options = {"standard": store_settings.shipping_cost}
+    if store_settings.express_cost is not None:
+        options["express"] = store_settings.express_cost
+    return options, 120
+
+
+def _quote(subtotal, options, method, code):
+    if method not in options:
+        raise ValidationError({"shipping_method": "این روش ارسال در دسترس نیست."})
+    discount = 0
+    if code:
+        coupon = Coupon.objects.filter(code=code, active=True).first()
+        if not coupon or (coupon.expires_at and coupon.expires_at <= timezone.now()):
+            raise ValidationError({"coupon_code": "کد تخفیف معتبر نیست یا مهلت آن گذشته است."})
+        if subtotal < coupon.minimum:
+            raise ValidationError({"coupon_code": f"حداقل خرید برای این کد {coupon.minimum:,} تومان است."})
+        discount = subtotal * coupon.percent // 100
+        if not discount:
+            raise ValidationError({"coupon_code": "این تخفیف برای مبلغ سبد قابل اعمال نیست."})
+    return options[method], discount, subtotal + options[method] - discount
 
 
 def _checkout_input(
@@ -61,6 +81,8 @@ def _checkout_input(
     request_id,
     customer_note,
     expected_total=None,
+    shipping_method="standard",
+    coupon_code="",
 ):
     if type(address_id) is not int or address_id <= 0:
         raise ValidationError({
@@ -95,6 +117,9 @@ def _checkout_input(
         "customer_note": customer_note,
         "expected_total": expected_total,
     }
+    # Preserve fingerprints of requests created before shipping choices existed.
+    if shipping_method != "standard" or coupon_code:
+        payload.update(shipping_method=shipping_method, coupon_code=coupon_code)
     fingerprint = hashlib.sha256(
         json.dumps(
             payload,
@@ -262,12 +287,16 @@ def create_order(
     request_id,
     customer_note="",
     expected_total=None,
+    shipping_method="standard",
+    coupon_code="",
 ):
+    coupon_code = coupon_code.strip().upper()
     request_id, customer_note, fingerprint = _checkout_input(
         address_id,
         request_id,
         customer_note,
         expected_total=expected_total,
+        shipping_method=shipping_method, coupon_code=coupon_code,
     )
     user = _lock_user(user)
 
@@ -288,7 +317,7 @@ def create_order(
 
     require_complete_profile(user)
     address_data = _address_snapshot(user, address_id)
-    shipping_cost, reservation_minutes = _checkout_settings()
+    options, reservation_minutes = _checkout_settings()
 
     cart = (
         Cart.objects.select_for_update()
@@ -314,7 +343,7 @@ def create_order(
     prepared = _prepare_items(items, products, variants)
     subtotal = sum(row["line_total"] for row in prepared)
 
-    total = subtotal + shipping_cost
+    shipping_cost, discount, total = _quote(subtotal, options, shipping_method, coupon_code)
 
     if expected_total is not None and expected_total != total:
         raise ValidationError({
@@ -330,6 +359,7 @@ def create_order(
         request_fingerprint=fingerprint,
         customer_note=customer_note,
         subtotal=subtotal,
+        shipping_method=shipping_method, coupon_code=coupon_code, discount=discount,
         shipping_cost=shipping_cost,
         total=total,
         expires_at=timezone.now() + timedelta(
@@ -482,7 +512,8 @@ def expire_order(*, order_id):
     return True
 
 @transaction.atomic
-def preview_order(user, *, address_id):
+def preview_order(user, *, address_id, shipping_method="standard", coupon_code=""):
+    coupon_code = coupon_code.strip().upper()
     if type(address_id) is not int or address_id <= 0:
         raise ValidationError({
             "address_id": "شناسهٔ آدرس معتبر نیست.",
@@ -492,7 +523,7 @@ def preview_order(user, *, address_id):
     require_complete_profile(user)
 
     address_data = _address_snapshot(user, address_id)
-    shipping_cost, reservation_minutes = _checkout_settings()
+    options, reservation_minutes = _checkout_settings()
 
     cart = (
         Cart.objects.select_for_update()
@@ -517,6 +548,7 @@ def preview_order(user, *, address_id):
     prepared = _prepare_items(items, products, variants)
 
     subtotal = sum(row["line_total"] for row in prepared)
+    shipping_cost, discount, total = _quote(subtotal, options, shipping_method, coupon_code)
 
     return {
         "address_id": address_id,
@@ -541,6 +573,11 @@ def preview_order(user, *, address_id):
         "item_count": sum(row["quantity"] for row in prepared),
         "subtotal": subtotal,
         "shipping_cost": shipping_cost,
-        "total": subtotal + shipping_cost,
+        "total": total,
+        "shipping_options": options,
+        "shipping_method": shipping_method,
+        "coupon_code": coupon_code,
+        "discount": discount,
+        "fake_payment_enabled": settings.PAYMENTS_FAKE_ENABLED,
         "reservation_minutes": reservation_minutes,
     }

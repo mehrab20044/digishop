@@ -63,7 +63,11 @@ function ValueInput({ rule, value, onChange }) {
     />
   );
 }
-function CatalogEditor({ productId, categoryId }) {
+function CatalogEditor(props) {
+  return <CatalogForm key={JSON.stringify([props.productId, props.categoryId])} {...props} />;
+}
+
+function CatalogForm({ productId, categoryId }) {
   const [data, setData] = useState(null),
     [definitions, setDefinitions] = useState([]),
     [values, setValues] = useState({}),
@@ -98,7 +102,6 @@ function CatalogEditor({ productId, categoryId }) {
   useEffect(() => {
     live.current = true;
     let active = true;
-    setData(null);
     Promise.all([
       request(path),
       productId ? Promise.resolve([]) : request("attributes/"),
@@ -116,7 +119,7 @@ function CatalogEditor({ productId, categoryId }) {
       active = false;
       live.current = false;
     };
-  }, [path, attempt]);
+  }, [path, attempt, productId]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (e) => {
@@ -184,7 +187,7 @@ function CatalogEditor({ productId, categoryId }) {
         {error ? (
           <>
             <p role="alert">{error}</p>
-            <button onClick={() => setAttempt((v) => v + 1)}>
+            <button onClick={() => { setError(""); setAttempt((v) => v + 1); }}>
               دریافت دوباره
             </button>
           </>
@@ -228,6 +231,7 @@ function CatalogEditor({ productId, categoryId }) {
           )
             return;
           setError("");
+          setData(null);
           setAttempt((v) => v + 1);
         }}
       >

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ title }} | دیجی‌شاپ</title>
+  {% if status < 500 %}<link rel="stylesheet" href="/pages-assets/theme.css">{% endif %}
+  <style>
+    body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:var(--store-bg,#fff);color:var(--store-text,#102d2b);font:16px/2 var(--store-font,system-ui,Tahoma)}
+    main{box-sizing:border-box;width:min(92%,700px);text-align:center;background:var(--store-surface,#e1f3eb);border-radius:var(--store-radius,24px);padding:clamp(24px,6vw,64px)}
+    strong{font:900 clamp(76px,15vw,150px)/1.15 system-ui;color:var(--store-primary,#006657)}
+    h1{font-size:clamp(22px,4vw,32px);margin:16px 0 0}
+    nav{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}
+    a{padding:10px 20px;background:var(--store-primary,#006657);color:var(--store-button-text,white);border-radius:12px;text-decoration:none;font-weight:bold}
+    a+a{background:var(--store-bg,white);color:inherit}
+    a:hover,a:focus-visible{text-decoration:underline}
+  </style>
+</head>
+<body><main>
+  <strong>{{ code }}</strong>
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  <nav>{% if status >= 500 %}<a href="">تلاش دوباره</a>{% endif %}<a href="/">بازگشت به فروشگاه</a><a href="/products">دیدن محصولات</a></nav>
+</main></body>
+</html>

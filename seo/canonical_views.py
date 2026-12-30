@@ -21,6 +21,19 @@ def inject_canonical(html, data):
     head = f'<meta name="robots" content="{escape(data["robots"])}">'
     if data.get("canonical"):
         head += f'<link rel="canonical" href="{escape(data["canonical"])}">'
+    if data.get("display_title"):
+        html = re.sub(r"<title\b[^>]*>[\s\S]*?</title>|<meta\b[^>]*(?:name=.description.|property=.og:[\w:]+.)[^>]*>", "", html, flags=re.I)
+        html = re.sub(r'<script id="store-schema"[^>]*>[\s\S]*?</script>', "", html)
+        title = escape(data["display_title"])
+        description = escape(data["description"])
+        head += f'<title>{title}</title><meta name="description" content="{description}">'
+        for key, value in (("title", data["display_title"]), ("description", data["description"]),
+                           ("url", data["canonical"]), ("type", "website"), ("image", data.get("image"))):
+            if value:
+                head += f'<meta property="og:{key}" content="{escape(value)}">'
+        if data.get("structured"):
+            schema = json.dumps(data["structured"], ensure_ascii=False).replace("<", "\\u003c")
+            head += f'<script id="store-schema" type="application/ld+json">{schema}</script>'
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     head += f'<script id="seo-canonical" type="application/json">{payload}</script>'
     return re.sub(r"</head\s*>", lambda _: head + "</head>", html, count=1, flags=re.I)
@@ -49,8 +62,8 @@ def storefront_document(request, pk=None):
     if not index.is_file():
         return HttpResponse("Frontend build missing. Run npm run build.", status=503)
     html = index.read_text(encoding="utf-8")
-    title = str(escape(data.get("title", "دیجی‌شاپ")))
-    html = re.sub(r"<title>[\s\S]*?</title>", lambda _: f"<title>{title}</title>", html, count=1, flags=re.I)
+    if getattr(settings, "PORTFOLIO_DEMO", False):
+        html = html.replace("</head>", '<meta name="portfolio-demo" content="true"></head>')
     response = HttpResponse(inject_canonical(html, data))
     response["Cache-Control"] = "no-cache"
     response["X-Robots-Tag"] = data["robots"]

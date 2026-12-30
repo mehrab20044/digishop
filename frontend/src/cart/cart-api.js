@@ -55,8 +55,8 @@ async function wire(path = '', method = 'GET', body) {
     return data;
   } catch (error) {
     if (error.status) throw error;
-    if (controller.signal.aborted) throw new Error('پاسخ سرور طول کشید؛ پیش از تکرار افزودن، سبد را بررسی کن.');
-    if (error instanceof TypeError) throw new Error('ارتباط با سرور برقرار نشد. سبد قبلی حفظ شده؛ دوباره تلاش کن.');
+    if (controller.signal.aborted) throw new Error('پاسخ سرور طول کشید؛ پیش از تکرار افزودن، سبد را بررسی کن.', { cause: error });
+    if (error instanceof TypeError) throw new Error('ارتباط با سرور برقرار نشد. سبد قبلی حفظ شده؛ دوباره تلاش کن.', { cause: error });
     throw error;
   } finally {
     clearTimeout(timer);

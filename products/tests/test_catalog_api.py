@@ -16,7 +16,7 @@ from products.models import Attribute, Category, CategoryAttribute, Product
 
 
 @contextmanager
-def test_lock():
+def noop_catalog_lock():
     with transaction.atomic():
         yield
 
@@ -31,7 +31,7 @@ class CatalogAPITests(TestCase):
         self.product = Product.objects.create(name='کفش', slug='shoe', category=self.category, price=100, stock=1, status='draft', is_active=False)
         self.factory = APIRequestFactory()
         for target in ['products.services.attribute_service.category_tree_write_lock', 'products.services.category_service.category_tree_write_lock', 'dashboard.api.v1.catalog.category_tree_write_lock']:
-            mock = patch(target, test_lock)
+            mock = patch(target, noop_catalog_lock)
             mock.start()
             self.addCleanup(mock.stop)
 

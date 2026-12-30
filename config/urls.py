@@ -38,6 +38,7 @@ from cms.views import (
 from seo.canonical_views import canonical_metadata, storefront_document
 
 from dashboard.api.v1.customer_operations import CustomerOperationsView
+from products.api.v1.views import SubmitReview
 from products.category_url_views import (
     category_page,
     category_resolve,
@@ -58,6 +59,7 @@ urlpatterns = [
     path("products/<int:pk>/", storefront_document),
     path("categories", storefront_document),
     path("categories/", storefront_document),
+    path("api/v1/customer/products/<int:pk>/reviews/", SubmitReview.as_view()),
     path("api/v1/customer/", include("accounts.api.v1.customer_hub_urls")),
     path("api/v1/content/footer/", public_footer),
     path("pages-assets/store-footer.css", footer_styles),
@@ -105,3 +107,8 @@ if settings.DEBUG:
 
 # DigiShop cart routes
 urlpatterns += [path("api/v1/cart/", include("cart.urls"))]
+
+
+handler403 = "cms.views.forbidden"
+handler404 = "cms.views.not_found"
+handler500 = "cms.views.server_error"

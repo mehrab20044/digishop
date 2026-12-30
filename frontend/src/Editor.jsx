@@ -4,10 +4,6 @@ import { useEffect, useRef, useState } from "react";
 
 import { managementFetch } from "./managementAuth";
 
-export const EDITABLE = ["products", "categories", "brands", "attributes"];
-
-export const CREATABLE = ["categories", "brands", "attributes"];
-
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const commonFields = [
@@ -167,12 +163,16 @@ function CategoryEditor({ initial, onClose, onSaved }) {
   const generatedSlug = useRef("");
   const generatedParentSlug = useRef("");
 
+  function retry() {
+    setLoading(true);
+    setError("");
+
+    setLoadAttempt((value) => value + 1);
+  }
+
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-
-    setLoading(true);
-    setError("");
 
     async function load() {
       try {
@@ -360,7 +360,7 @@ function CategoryEditor({ initial, onClose, onSaved }) {
         <button
           className="button ghost"
           type="button"
-          onClick={() => setLoadAttempt((value) => value + 1)}
+          onClick={retry}
         >
           دریافت دوبارهٔ دسته‌ها
         </button>

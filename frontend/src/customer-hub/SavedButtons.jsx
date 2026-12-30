@@ -5,6 +5,10 @@ import HubIcon from "./Icons";
 import "./customer-hub.css";
 
 export default function SavedButtons({ productId }) {
+  return <ProductActions key={productId} productId={productId} />;
+}
+
+function ProductActions({ productId }) {
   const [state, setState] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -13,10 +17,8 @@ export default function SavedButtons({ productId }) {
   useEffect(() => {
     if (!hasSession()) return;
     const controller = new AbortController();
-    setState(null);
-    setError("");
     customerRequest(`saved/${productId}/`, undefined, "GET", controller.signal)
-      .then(setState)
+      .then((data) => { if (!controller.signal.aborted) setState(data); })
       .catch((error) => {
         if (!controller.signal.aborted) setError(error.message);
       });
@@ -69,7 +71,7 @@ export default function SavedButtons({ productId }) {
       {error && (
         <p role="alert">
           {error}{" "}
-          <button type="button" onClick={() => setAttempt((v) => v + 1)}>
+          <button type="button" onClick={() => { setError(""); setState(null); setAttempt((v) => v + 1); }}>
             تلاش دوباره
           </button>
         </p>

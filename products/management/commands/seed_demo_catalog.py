@@ -9,6 +9,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.text import slugify
 
+from products.management.sample_range import expand
 from products.models import (
     Attribute,
     Brand,
@@ -40,6 +41,7 @@ class Command(BaseCommand):
     help = "Create 8 fictional DigiShop products with photos, variants and specifications. Existing slugs are skipped."
 
     def add_arguments(self, parser):
+        parser.add_argument('--extended', action='store_true', help='Include 32 extra local QA products and a public LOCAL10 test coupon.')
         parser.add_argument('--assets', default=str(Path(settings.BASE_DIR) / 'demo_catalog'))
         parser.add_argument('--dry-run', action='store_true', help='Validate files and report what would be created; write nothing.')
 
@@ -50,6 +52,10 @@ class Command(BaseCommand):
             rows = catalog['products']
             if catalog['price_unit'] != 'تومان' or len(rows) != 8:
                 raise ValueError('Expected exactly 8 products priced in toman.')
+            if options['extended']:
+                if not settings.DEBUG:
+                    raise CommandError('Extended samples are only for local development.')
+                rows = [*rows, *expand(rows)]
             slugs = set()
             skus = set()
             for row in rows:
@@ -83,9 +89,12 @@ class Command(BaseCommand):
         created_files = []
         try:
             with transaction.atomic():
+                if options["extended"]:
+                    from orders.models import Coupon
+                    Coupon.objects.get_or_create(code="LOCAL10", defaults={"percent": 10, "active": True})
                 for row in pending:
                     category = named_record(Category, **row['category'])
-                    brand = named_record(Brand, **catalog['brand'])
+                    brand = named_record(Brand, **row.get('brand', catalog['brand']))
                     variants = row['variants']
                     available = [variant for variant in variants if variant['stock'] > 0]
                     base_price = min(variant['price'] for variant in (available or variants))

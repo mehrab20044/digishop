@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
 
-import { useCart } from "./CartProvider";
+import { money } from "../storefront/store-api";
+import { useCart } from "./useCart";
 import { newCartRequestId } from "./cart-api";
 import "./quantity-control.css";
 
 const formatNumber = new Intl.NumberFormat("fa-IR");
 
-export default function AddToCart({ product, variant, available }) {
+export default function AddToCart({ product, variant, available, showTotal = false }) {
   const { add, busy, error } = useCart();
 
   const [quantity, setQuantity] = useState(1);
@@ -147,6 +148,12 @@ export default function AddToCart({ product, variant, available }) {
                 : "ناموجود"}
           </button>
         </div>
+        {showTotal && purchasable && count > 1 && (
+          <p className="pd-total" role="status">
+            جمع {formatNumber.format(count)} عدد
+            <strong>{money(count * Number(variant?.price ?? product.effective_price))}</strong>
+          </p>
+        )}
       </form>
 
       {added && (

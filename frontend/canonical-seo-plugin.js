@@ -1,3 +1,5 @@
+import process from "node:process";
+import { sendStoreError } from "./store-error.js";
 const escape = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -17,12 +19,25 @@ export function applyCanonical(html, data) {
   let head = `<meta name="robots" content="${escape(data.robots)}">`;
   if (data.canonical)
     head += `<link rel="canonical" href="${escape(data.canonical)}">`;
+  if (data.display_title) {
+    html = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "")
+      .replace(/<meta\b[^>]*(?:name=["']description["']|property=["']og:[\w:]+["'])[^>]*>/gi, "")
+      .replace(/<script id="store-schema"[^>]*>[\s\S]*?<\/script>/gi, "");
+    head += `<title>${escape(data.display_title)}</title><meta name="description" content="${escape(data.description)}">`;
+    const social = { title: data.display_title, description: data.description, url: data.canonical, type: "website", image: data.image };
+    for (const [name, value] of Object.entries(social)) {
+      if (value) head += `<meta property="og:${name}" content="${escape(value)}">`;
+    }
+    if (data.structured) {
+      head += '<script id="store-schema" type="application/ld+json">' + JSON.stringify(data.structured).replace(/</g, "\\u003c") + '</script>';
+    }
+  }
   head += `<script id="seo-canonical" type="application/json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
   return html.replace(/<\/head\s*>/i, () => head + "</head>");
 }
 export default function canonicalSEO(backend) {
   const eligible = (path) =>
-    /^(\/$|\/products(?:\/|$)|\/categories\/?$|\/pages\/|\/account(?:\/|$)|\/orders(?:\/|$)|\/cart\/?$|\/checkout\/?$|\/login\/?$|\/dashboard(?:\/|$)|\/management(?:\/|$))/.test(
+    /^(\/$|\/products(?:\/|$)|\/categories\/?$|\/payments(?:\/|$)|\/account(?:\/|$)|\/orders(?:\/|$)|\/cart\/?$|\/checkout\/?$|\/login\/?$|\/dashboard(?:\/|$)|\/management(?:\/|$))/.test(
       path,
     ) && !path.startsWith("/products/api/");
   async function resolve(location) {
@@ -58,14 +73,7 @@ export default function canonicalSEO(backend) {
           res.setHeader("X-Robots-Tag", data.robots);
           next();
         } catch (error) {
-          res.statusCode = error.status === 404 ? 404 : 503;
-          res.setHeader("X-Robots-Tag", "noindex, nofollow");
-          res.setHeader("Content-Type", "text/plain; charset=utf-8");
-          res.end(
-            error.status === 404
-              ? "صفحه پیدا نشد"
-              : "SEO service temporarily unavailable",
-          );
+          sendStoreError(req, res, error.status === 404 ? 404 : 503);
         }
       });
     },

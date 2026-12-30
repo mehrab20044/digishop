@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دیجی‌شاپ | مقایسه سه مسیر طراحی</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edeef1;color:#182028;font:14px/1.8 Tahoma,Arial,sans-serif}
+main{width:min(1180px,96%);margin:24px auto}nav,header,.row,.tools,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{margin:16px 0}button{cursor:pointer;font:inherit;color:inherit;background:white;border:1px solid #d5d9de;padding:8px 16px;border-radius:20px}button[aria-pressed=true]{background:#182028;color:white}h1{font-size:21px;margin:0}small{font-size:12px}
+#shop{background:white;border:1px solid #d6dade;margin:auto;container-type:inline-size;overflow:hidden;border-radius:14px;--accent:#006657;--tint:#e1f3eb;--radius:18px;--ink:#112f2b;color:var(--ink)}
+#shop.compact{max-width:390px}#shop.b{--accent:#233db7;--tint:#e8efff;--radius:9px;--ink:#172044}#shop.c{--accent:#232321;--tint:#f5eadd;--radius:2px;--ink:#211d19}
+header{padding:16px 4%;gap:3%;border-bottom:1px solid #eee}strong{font-size:22px;color:var(--accent);letter-spacing:-1px}
+.search{flex:1;background:#f4f5f6;padding:10px 18px;border-radius:var(--radius);color:#545c63;font-size:13px}
+.links{padding:10px 4%;gap:3%;font-size:13px}.links b{color:var(--accent)}
+section{padding:1.5% 4% 4%}.hero{background:var(--tint);display:flex;align-items:center;justify-content:space-between;padding:1% 6%;border-radius:var(--radius)}
+img{display:block;object-fit:contain;mix-blend-mode:multiply;width:100%}.hero img{width:39%;max-height:300px}
+h2{font-size:clamp(23px,3.8cqw,46px);line-height:1.42;letter-spacing:-1px;margin:6px 0}.hero p{margin:6px 0 16px}.cta{display:inline-block;background:var(--accent);color:white;padding:8px 18px;border-radius:var(--radius);font-weight:bold;font-size:13px}
+.row{justify-content:space-between;margin:18px 0 10px}.row b{font-size:18px}.row span{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}article{padding:12px;border:1px solid #e6e8eb;border-radius:var(--radius);display:flex;flex-direction:column;gap:7px}article img{height:clamp(104px,14cqw,168px)}article small{color:#555f68}article b:last-child{margin-top:auto;color:var(--accent);text-align:left}
+.tools span{background:var(--tint);padding:6px 12px;border-radius:var(--radius)}.b .tools{margin:8px 0 18px}.b article{border-top:3px solid var(--accent)}.b .search{outline:1px solid var(--accent)}
+.c .hero{background:linear-gradient(110deg,#edc9a5,#faf5ec)}.c .hero img{width:48%;max-height:390px;transform:rotate(-12deg)}.c article{border:none;background:#f8f6f2}.c .hero small{background:#ff682d;padding:2px 9px;color:#221704}
+footer{padding:15px 0;font-size:13px}a{color:#16449a}
+@container(max-width:680px){header{gap:9px;font-size:12px}strong{margin-left:auto;font-size:19px}.search{order:4;flex-basis:100%}.links{justify-content:space-between;font-size:12px}.links span:nth-last-child(-n+2){display:none}.grid{grid-template-columns:repeat(2,1fr);gap:7px}article{font-size:12px;padding:8px}.hero{padding:16px 4%;font-size:12px}.hero img,.c .hero img{width:40%}.hero p{margin-bottom:9px}.row b{font-size:15px}.cta{font-size:12px;padding:6px 10px}.tools{gap:6px;font-size:12px}.row span{font-size:12px}}
+</style>
+<main><h1>سه مسیر برای ویترین دیجی‌شاپ</h1><small>پیش‌نمایش طراحی با محصولات نمونه • فقط کنترل‌های بالای کادر فعال‌اند</small>
+<nav><button data-mode="a">۱. ویترین مینیمال</button><button data-mode="b">۲. خرید بر اساس بودجه</button><button data-mode="c">۳. مجله محصول</button><button id="size" style="margin-right:auto">نمای موبایل</button></nav>
+<p id="note" aria-live="polite"></p><div id="shop"></div>
+<footer>منابع الهام برای ساختار فروشگاه و محتوا &nbsp;
+<a href="https://www.digikala.com/search/category-mobile-phone/">دیجی‌کالا</a> · <a href="https://www.technolife.com/">تکنولایف</a> · <a href="https://torob.com/">ترب</a> · <a href="https://www.apple.com/shop/buy-iphone">Apple</a> · <a href="https://www.samsung.com/us/smartphones/">Samsung</a> · <a href="https://nothing.tech/">Nothing</a></footer></main>
+<script>
+const data=[
+['01-avan-orbit-x1','گوشی Orbit X1','نمایشگر OLED ۱۲۰ هرتز','از ۱۸٬۹۰۰٬۰۰۰'],
+['02-avan-orbit-pro','گوشی Orbit Pro','دوربین سه‌گانه','از ۴۲٬۹۰۰٬۰۰۰'],
+['03-avan-airbook-14','لپ‌تاپ AirBook 14','وزن ۱٫۲۸ کیلوگرم','از ۴۸٬۹۰۰٬۰۰۰'],
+['04-avan-studio-h1','هدفون Studio H1','حذف نویز فعال','۶٬۴۹۰٬۰۰۰'],
+['05-avan-pods-a2','هندزفری Pods A2','کنترل لمسی','۳٬۲۹۰٬۰۰۰'],
+['06-avan-pulse-s1','ساعت Pulse S1','نمایشگر AMOLED','۴٬۱۹۰٬۰۰۰']];
+const shop=document.querySelector('#shop'),size=document.querySelector('#size'),buttons=document.querySelectorAll('[data-mode]');
+function photo(i){return '<img src="demo_catalog/images/'+data[i][0]+'.png" alt="'+data[i][1]+'">'}
+function show(m){
+buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
+shop.className=m+(shop.classList.contains('compact')?' compact':'');
+const [note,title,order]={
+a:['پیشنهاد اصلی برای کاتالوگ فعلی. سبز عمیق، عکس‌های استودیویی و یک پیشنهاد مشخص در هر قاب.','منتخب دیجی‌شاپ',[3,5,2,4]],
+b:['مناسب برای تنوع زیاد کالا. قیمت و مشخصه اصلی باید با یک نگاه قابل مقایسه باشند.','گوشی موبایل',[0,1]],
+c:['مناسب برای معرفی استودیو و کمپین‌ها. هر مجموعه با یک موقعیت روزمره معرفی می‌شود.','برای رفت‌وآمد روزانه',[4,5,0,2]]}[m];
+document.querySelector('#note').textContent=note;
+shop.innerHTML=`<header><strong>دیجی‌شاپ</strong><div class="search">⌕　 جست‌وجوی کالا یا برند</div><span>ورود</span><b>سبد خرید</b></header>
+<div class="links"><b>دسته‌بندی‌ها</b><span>موبایل</span><span>صوتی</span><span>لپ‌تاپ</span><span>ساعت هوشمند</span><span>لوازم جانبی</span></div>
+<section>`+({
+a:`<div class="hero"><div><small>آوان　/　سری اوربیت</small><h2>Orbit X1</h2><p>نمایشگر ۱۲۰ هرتزی، بدنه سبز مات<br><b>از ۱۸٬۹۰۰٬۰۰۰ تومان</b></p><span class="cta">انتخاب مدل　←</span></div>${photo(0)}</div>`,
+b:`<h2>با چه بودجه‌ای گوشی می‌خری؟</h2><div class="tools"><span>تا ۲۰ میلیون</span><span>۲۰ تا ۵۰ میلیون</span><span>همه قیمت‌ها</span></div>`,
+c:`<div class="hero"><div><small>صدا　/　۰۱</small><h2>شهر شلوغ،<br>موسیقی تو.</h2><p>هدفون Studio H1 با حذف نویز فعال<br><b>۶٬۴۹۰٬۰۰۰ تومان</b></p><span class="cta">کشف هدفون　←</span></div>${photo(3)}</div>`})[m]+
+`<div class="row"><b>${title}</b><span>${m==='b'?'مرتب‌سازی بر اساس قیمت':'مشاهده همه　←'}</span></div>`+
+(m==='b'?'<div class="tools"><span>حافظه</span><span>رنگ</span><span>فقط موجود</span></div><br>':'')+
+'<div class="grid">'+order.map(i=>`<article>${photo(i)}<b>${data[i][1]}</b><small>${data[i][2]}</small><b>${data[i][3]} تومان</b></article>`).join('')+'</div></section>'}
+buttons.forEach(b=>b.onclick=()=>show(b.dataset.mode));size.onclick=()=>size.textContent=shop.classList.toggle('compact')?'نمای عریض':'نمای موبایل';show('a');
+</script></html>

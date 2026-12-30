@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دیجی‌شاپ | نمونه تعاملی هویت فروشگاه</title>
+<style>
+*{box-sizing:border-box}
+body{--store-primary:#006657;--store-bg:#fff;--store-text:#102d2b;--store-surface:#e1f3eb;--accent:#cefa79;--r:24px;
+margin:0;background:var(--store-bg);color:var(--store-text);font:15px/1.7 "Segoe UI",Tahoma,sans-serif}
+body.alt{--store-primary:#343495;--store-surface:#eceaff;--store-text:#211c44;--accent:#ffc09f;--r:8px}
+button,input,select{font:inherit;color:inherit;border:0;background:transparent}button,select{cursor:pointer}button{min-height:44px;padding:0 16px;border-radius:var(--r);transition:background .22s,transform .22s}
+button:active{transform:scale(.97)}:focus-visible{outline:3px solid #d55922;outline-offset:3px}
+main,.bar{width:min(1200px,93%);margin:auto}
+aside{background:var(--store-text);color:white;font-size:13px}
+.bar,header,nav,.brand,.controls,.heading,.price,form{display:flex;align-items:center;gap:14px}
+.bar,.heading,.price{justify-content:space-between}
+aside button{color:var(--accent);padding:0 4px}
+header{padding:21px 0;gap:5%}.brand{font-size:25px;font-weight:800;letter-spacing:-1px;gap:6px;white-space:nowrap}
+.brand img{width:45px}.alt .brand img{filter:hue-rotate(86deg)}
+form{flex:1;background:color-mix(in srgb,var(--store-surface) 52%,white);border-radius:14px;padding-inline:14px 0}
+input{width:100%;min-width:0}form button{color:var(--store-primary);font-weight:bold}
+nav{overflow:auto;gap:5px;padding:3px 0 16px;scrollbar-width:none}nav button{white-space:nowrap}
+nav button[aria-pressed=true],button:hover{background:var(--store-surface);color:var(--store-primary)}
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;border-radius:var(--r);background:var(--store-surface);overflow:hidden;isolation:isolate;position:relative}
+.copy{padding:28px 11%;z-index:1}.copy small{color:var(--store-primary);font-weight:bold}
+h1{font-size:clamp(32px,4vw,60px);letter-spacing:-2px;line-height:1.28;margin:10px 0}
+p{margin:8px 0 16px}.controls{margin-top:20px;gap:6px}
+.primary{background:var(--store-primary);color:white;font-weight:bold;padding:0 22px}
+.primary:hover{background:var(--store-text);color:white}
+.controls button:not(.primary){border:1px solid #0003;width:44px;padding:0;font:22px Arial}
+.art{display:grid;place-items:center;position:relative;height:clamp(300px,27vw,365px)}
+.art:before,.art:after{content:"";position:absolute;width:74%;aspect-ratio:1;border:1px solid var(--store-primary);opacity:.28;border-radius:50%;transform:translateX(-11%)}
+.art:after{width:55%;background:var(--accent);opacity:1;border:none;transform:translateX(10%)}
+.art img{position:absolute;height:97%;max-width:100%;object-fit:contain;mix-blend-mode:multiply;z-index:1;transform:rotate(-9deg)}
+.heading{margin:25px 0 14px}h2{font-size:23px;margin:0}select{font-size:14px;height:44px;padding:0 8px;border:1px solid #0002;border-radius:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:50px}
+.card{min-width:0;border:1px solid #102d2b24;padding:15px;text-align:right;display:flex;flex-direction:column;gap:5px;align-items:stretch}
+.card:hover{background:white;box-shadow:0 10px 25px #12252410;transform:translateY(-3px)}
+.card img{height:170px;width:100%;object-fit:contain;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.card:hover img{transform:scale(1.055)}
+.card small{color:#52605e}.price{margin-top:auto;color:var(--store-primary);padding-top:10px;font-weight:bold}
+dialog{border:none;border-radius:var(--r);width:min(420px,94%);color:inherit;text-align:center;padding:22px}
+dialog::backdrop{background:#071d2266;backdrop-filter:blur(5px)}dialog img{width:65%}
+@media(max-width:760px){
+header{flex-wrap:wrap;justify-content:space-between;padding:10px 0;row-gap:8px}.brand{font-size:21px}.brand img{width:36px}
+form{order:3;flex-basis:100%}nav{padding-bottom:8px}nav button{padding:0 11px;font-size:13px}
+.hero{grid-template-columns:56% 44%;padding-bottom:61px}.copy{padding:14px 0 0 12px;padding-right:14px;font-size:13px}
+.art{height:168px}.art:after{width:85%}.art:before{width:120%}.controls{position:absolute;bottom:10px;right:14px}
+h1{font-size:27px;letter-spacing:-1px}.copy p{margin:4px 0}.grid{grid-template-columns:repeat(2,1fr);gap:7px}.card{padding:9px;font-size:13px}.card img{height:116px}.price{font-size:12px;gap:2px}.price span{display:none}
+.heading{margin:10px 0}h2{font-size:18px}select,aside{font-size:12px}.bar{gap:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
+</style>
+<aside><div class="bar">پیش‌نمایش طراحی دیجی‌شاپ<button id="theme" aria-pressed="false">آزمایش تم بنفش</button></div></aside>
+<main>
+<header><div class="brand"><img src="digishop-mark.svg" alt="">دیجی‌شاپ</div>
+<form><input type="search" aria-label="جست‌وجو" placeholder="نام کالا، مدل یا دسته را بنویسید"><button>جست‌وجو</button></form>
+<button id="saved">ذخیره‌شده‌ها (۰)</button></header>
+<nav aria-label="دسته‌بندی"></nav>
+<div class="hero"><div class="copy"><div id="story" aria-live="polite"></div><div class="controls">
+<button class="primary" id="detail">دیدن محصول</button><button aria-label="پیشنهاد قبلی" id="prev">→</button><button aria-label="پیشنهاد بعدی" id="next">←</button></div></div>
+<div class="art"><img alt="" id="cover"></div></div>
+<div class="heading"><h2 id="title">منتخب دیجی‌شاپ</h2><select aria-label="مرتب‌سازی"><option value="0">پیشنهاد ما</option><option value="1">ارزان‌ترین</option><option value="-1">گران‌ترین</option></select></div>
+<div class="grid" aria-live="polite"></div></main>
+<dialog><div id="info"></div><button class="primary" id="save"></button><button id="close">بستن</button></dialog>
+<script>
+const $=q=>document.querySelector(q),fa=n=>n.toLocaleString('fa-IR');
+const products=[
+['04-avan-studio-h1','هدفون Studio H1','صوتی',6490000,'حذف نویز فعال','شهر شلوغ، موسیقی تو.'],
+['01-avan-orbit-x1','گوشی Orbit X1','موبایل',18900000,'نمایشگر OLED با نرخ ۱۲۰ هرتز','Orbit X1'],
+['06-avan-pulse-s1','ساعت Pulse S1','ساعت',4190000,'نمایشگر AMOLED','ضرب‌آهنگ روزت'],
+['03-avan-airbook-14','لپ‌تاپ AirBook 14','لپ‌تاپ',48900000,'بدنه آلومینیومی، وزن ۱٫۲۸ کیلوگرم','سبک برای رفت‌وآمد'],
+['05-avan-pods-a2','هندزفری Pods A2','صوتی',3290000,'کنترل لمسی'],
+['02-avan-orbit-pro','گوشی Orbit Pro','موبایل',42900000,'دوربین سه‌گانه'],
+['07-avan-sound-mini','اسپیکر Sound Mini','صوتی',2790000,'قابل حمل'],
+['08-avan-power-20','پاوربانک Power 20','شارژر',1890000,'ظرفیت ۲۰ هزار میلی‌آمپرساعت']];
+const pic=p=>'demo_catalog/images/'+p[0]+'.png',price=p=>(['موبایل','لپ‌تاپ'].includes(p[2])?'از ':'')+fa(p[3])+' تومان';
+let current=0,category='همه',selected,favorites=new Set();
+function motion(el,from,ms){if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([from,{opacity:1}],{duration:ms,easing:'cubic-bezier(.2,.75,.2,1)'})}
+function campaign(step){
+current=(current+step+4)%4;const p=products[current];
+$('#story').innerHTML='<small>آوان　/　'+p[1]+'</small><h1>'+p[5]+'</h1><p>'+p[4]+'</p><b>'+price(p)+'</b>';
+$('#cover').src=pic(p);motion($('#cover'),{opacity:0,transform:'translateX('+step*50+'px) rotate(8deg) scale(.8)'},540);
+motion($('#story'),{opacity:0,transform:'translateY(12px)'},360)}
+$('#prev').onclick=()=>campaign(-1);$('#next').onclick=()=>campaign(1);campaign(0);
+const norm=s=>s.toLowerCase().replaceAll('ي','ی').replaceAll('ك','ک').replace(/[\s‌-]/g,'');
+function choose(c){category=c;$('input').value='';render()}
+for(const c of ['همه',...new Set(products.map(p=>p[2])),'زیر ۵ میلیون']){
+const b=document.createElement('button');b.textContent=c;b.onclick=()=>choose(c);$('nav').append(b)}
+function render(){
+const q=norm($('input').value),grid=$('.grid');grid.replaceChildren();
+document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===category)));
+$('#title').textContent=q?'نتایج جست‌وجو':category==='همه'?'منتخب دیجی‌شاپ':category;
+$('#saved').textContent='ذخیره‌شده‌ها ('+fa(favorites.size)+')';
+$('.hero').style.display=q||category!=='همه'?'none':'grid';
+const list=products.filter(p=>(category==='همه'||category===p[2]||category==='زیر ۵ میلیون'&&p[3]<5000000||category==='ذخیره‌شده‌ها'&&favorites.has(p))&&norm('آوان'+p[1]+p[2]).includes(q));
+list.sort((a,b)=>(a[3]-b[3])*$('select').value);
+for(const p of list){const b=document.createElement('button');b.className='card';b.innerHTML='<img alt="" src="'+pic(p)+'"><b>'+p[1]+'</b><small>'+p[4]+'</small><div class="price">'+price(p)+'<span>←</span></div>';b.onclick=()=>openProduct(p);grid.append(b)}
+if(!list.length){const b=document.createElement('button');b.textContent='نمایش همه محصولات ←';b.onclick=()=>choose('همه');grid.append(category==='ذخیره‌شده‌ها'?'هنوز کالایی ذخیره نکردید.':'کالایی پیدا نشد.',b)}
+motion(grid,{opacity:0,transform:'translateY(10px)'},260)}
+$('input').oninput=()=>{category='همه';render()};$('form').onsubmit=e=>{e.preventDefault();$('input').oninput()};$('select').onchange=render;
+$('#saved').onclick=()=>choose(category==='ذخیره‌شده‌ها'?'همه':'ذخیره‌شده‌ها');
+function openProduct(p){selected=p;$('#info').innerHTML='<img alt="" src="'+pic(p)+'"><h2>'+p[1]+'</h2><p>'+p[4]+'<br>'+price(p)+'</p>';$('#save').textContent=favorites.has(p)?'حذف از ذخیره‌شده‌ها':'ذخیره محصول';$('dialog').showModal();motion($('dialog'),{opacity:0,transform:'scale(.94)'},280)}
+$('#detail').onclick=()=>openProduct(products[current]);$('#close').onclick=()=>$('dialog').close();
+$('#save').onclick=()=>{favorites.has(selected)?favorites.delete(selected):favorites.add(selected);$('dialog').close();render()};
+$('#theme').onclick=function(){const alt=document.body.classList.toggle('alt');this.setAttribute('aria-pressed',String(alt));this.textContent=alt?'بازگشت به سبز':'آزمایش تم بنفش';motion($('main'),{opacity:.6},300)};
+render()
+</script></html>
+

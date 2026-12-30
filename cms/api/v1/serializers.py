@@ -10,7 +10,7 @@ class PageWriteSerializer(serializers.Serializer):
     slug = serializers.CharField(max_length=120, required=False, allow_blank=True)
     seo_title = serializers.CharField(max_length=180, required=False, allow_blank=True)
     seo_description = serializers.CharField(max_length=320, required=False, allow_blank=True)
-    layout = serializers.ChoiceField(choices=["simple", "about", "landing"], required=False)
+    layout = serializers.ChoiceField(choices=["simple", "about", "landing", "faq", "terms", "contact"], required=False)
     footer_visible = serializers.BooleanField(required=False)
     footer_label = serializers.CharField(max_length=80, required=False, allow_blank=True)
     footer_order = serializers.IntegerField(min_value=0, max_value=9999, required=False)

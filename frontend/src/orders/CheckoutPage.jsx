@@ -1,7 +1,10 @@
+import DeliveryAddress from "./DeliveryAddress";
+import CheckoutSteps from "./PurchaseSteps";
+import PayOrderButton from "../payments/PayOrderButton";
 import { useEffect, useRef, useState } from "react";
 
 import { getProfile, hasSession } from "../customerAuth";
-import { useCart } from "../cart/CartProvider";
+import { useCart } from "../cart/useCart";
 import { money, number } from "../storefront/store-api";
 import { createOrder, previewOrder } from "./order-api";
 import "./orders.css";
@@ -43,40 +46,26 @@ function formatDate(value) {
     : date.toLocaleString("fa-IR");
 }
 
-function CheckoutSteps() {
-  return (
-    <ol className="sf-checkout-steps" aria-label="مراحل خرید">
-      <li className="is-complete">
-        <span className="sf-checkout-step-number">✓</span>
-        <span>سبد خرید</span>
-      </li>
-      <li className="is-current" aria-current="step">
-        <span className="sf-checkout-step-number">۲</span>
-        <span>آدرس و تأیید سفارش</span>
-      </li>
-      <li>
-        <span className="sf-checkout-step-number">۳</span>
-        <span>پرداخت</span>
-      </li>
-    </ol>
-  );
-}
-
 export default function CheckoutPage() {
   const { retry: refreshCart } = useCart();
 
   const [profile, setProfile] = useState(null);
   const [addressId, setAddressId] = useState("");
+  const [shippingMethod, setShipping] = useState("standard");
+  const [options, setOptions] = useState({});
+  const [couponCode, setCode] = useState("");
+  const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState(null);
   const [pending, setPending] = useState(null);
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [previewAttempt, setPreviewAttempt] = useState(0);
 
+  const dialog = useRef(null);
   const submitting = useRef(false);
   const mounted = useRef(false);
 
@@ -102,6 +91,9 @@ export default function CheckoutPage() {
           setPending(saved);
           setAddressId(String(saved.addressId));
           setNote(saved.customerNote);
+          setShipping(saved.shippingMethod || "standard");
+          setCode(saved.couponCode || "");
+          setDraft(saved.couponCode || "");
         } else {
           const addresses = data.addresses || [];
           const initial =
@@ -140,15 +132,14 @@ export default function CheckoutPage() {
     let active = true;
     const controller = new AbortController();
 
-    setPreview(null);
-    setPreviewLoading(true);
-    setError("");
-
     previewOrder(Number(addressId), {
-      signal: controller.signal,
+      signal: controller.signal, shippingMethod, couponCode,
     })
       .then((data) => {
-        if (active) setPreview(data);
+        if (active) {
+          setPreview(data);
+          setOptions(data.shipping_options);
+        }
       })
       .catch((err) => {
         if (active && err.name !== "AbortError") {
@@ -163,12 +154,24 @@ export default function CheckoutPage() {
       active = false;
       controller.abort();
     };
-  }, [profile, addressId, pending, order, previewAttempt]);
+  }, [profile, addressId, pending, order, previewAttempt, shippingMethod, couponCode]);
+
+  function changeCoupon(code) {
+    setError("");
+    setPreview(null);
+    setPreviewLoading(true);
+    setCode(code);
+    setDraft(code);
+  }
 
   async function submit(event) {
     event.preventDefault();
 
     if (submitting.current || !profile) return;
+    if (!pending && !couponCode && draft.trim()) {
+      changeCoupon(draft.trim().toUpperCase());
+      return;
+    }
     if (!pending && (!preview || previewLoading)) return;
 
     submitting.current = true;
@@ -190,6 +193,7 @@ export default function CheckoutPage() {
 
         attempt = {
           addressId: Number(addressId),
+          shippingMethod, couponCode,
           requestId: crypto.randomUUID(),
           expectedTotal: preview.total,
           customerNote: note.trim(),
@@ -208,6 +212,7 @@ export default function CheckoutPage() {
       if (!mounted.current) return;
 
       setOrder(result);
+      window.scrollTo(0,0);
       setPending(null);
 
       try {
@@ -227,6 +232,7 @@ export default function CheckoutPage() {
           sessionStorage.removeItem(storageKey(profile.id));
           setPending(null);
           setPreview(null);
+          setPreviewLoading(true);
         } catch {
           setError(
             "ذخیره‌سازی مرورگر در دسترس نیست؛ نتیجهٔ سفارش را از بخش سفارش‌های من بررسی کنید.",
@@ -242,8 +248,8 @@ export default function CheckoutPage() {
 
   if (loading) {
     return (
-      <section className="sf-orders">
-        <div className="sf-order-empty" role="status">
+      <section className="sf-orders buy">
+        <div className="sf-order-empty" data-page-pending="" role="status">
           <p>در حال دریافت اطلاعات خرید…</p>
         </div>
       </section>
@@ -252,7 +258,8 @@ export default function CheckoutPage() {
 
   if (order) {
     return (
-      <section className="sf-orders">
+      <section className="sf-orders buy">
+        <CheckoutSteps step={3}/>
         <div className="sf-order-success">
           <div className="sf-order-success-icon" aria-hidden="true">
             ✓
@@ -269,6 +276,14 @@ export default function CheckoutPage() {
               <bdi>{order.id}</bdi>
             </div>
             <div className="sf-order-amount-row">
+              <span>{order.shipping_method==="express" ? "ارسال سریع" : "ارسال عادی"}</span>
+              <strong>{order.shipping_cost ? money(order.shipping_cost) : "رایگان"}</strong>
+            </div>
+            {order.discount>0 && <div className="sf-order-amount-row buy-saving">
+              <span>تخفیف <bdi>{order.coupon_code}</bdi></span>
+              <strong>{money(order.discount)}</strong>
+            </div>}
+            <div className="sf-order-amount-row is-total">
               <span>مبلغ سفارش</span>
               <strong>{money(order.total)}</strong>
             </div>
@@ -278,14 +293,12 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          <p>
-            پرداخت آنلاین هنوز فعال نشده است. وضعیت و امکان
-            لغو سفارش را از صفحهٔ جزئیات بررسی کنید.
-          </p>
-
+          {order.status === "pending_payment" && (order.fake_payment_enabled ?
+            <PayOrderButton order={order}/> :
+            <p>درگاه پرداخت در حال حاضر فعال نیست.</p>)}
           <div className="sf-order-actions">
             <a
-              className="sf-button"
+              className="sf-button sf-order-secondary"
               href={`/orders/${order.id}`}
             >
               مشاهدهٔ سفارش
@@ -304,7 +317,7 @@ export default function CheckoutPage() {
 
   if (!profile) {
     return (
-      <section className="sf-orders">
+      <section className="sf-orders buy">
         <div className="sf-order-empty">
           <h2>اطلاعات خرید دریافت نشد</h2>
           <p role="alert">
@@ -323,9 +336,16 @@ export default function CheckoutPage() {
     );
   }
 
+  const addressDialog = <DeliveryAddress dialog={dialog} onSaved={(data,id)=>{
+    setPreview(null);
+    setPreviewLoading(true);
+    setError("");
+    setAddressId(id);
+    setProfile(data);
+  }}/>;
   if (!profile.profile_completed && !pending) {
     return (
-      <section className="sf-orders">
+      <section className="sf-orders buy">
         <CheckoutSteps />
 
         <div className="sf-order-empty">
@@ -334,9 +354,10 @@ export default function CheckoutPage() {
             نام، نام خانوادگی و آدرس معتبر برای ثبت سفارش
             ضروری است.
           </p>
-          <a className="sf-button" href="/account">
-            تکمیل حساب و آدرس
-          </a>
+          {profile.missing_fields?.length === 1 && profile.missing_fields[0]==="address" ?
+            <button type="button" className="sf-button" onClick={()=>dialog.current.showModal()}>افزودن نشانی</button> :
+            <a className="sf-button" href="/account?tab=profile">تکمیل اطلاعات حساب</a>}
+          {addressDialog}
           <a href="/cart">بازگشت به سبد خرید</a>
         </div>
       </section>
@@ -347,11 +368,11 @@ export default function CheckoutPage() {
   const controlsDisabled = busy || Boolean(pending);
 
   return (
-    <section className="sf-orders">
+    <section className="sf-orders buy">
       <div className="sf-orders-heading">
         <div>
           <h1>تأیید سفارش</h1>
-          <p>آدرس تحویل و مبلغ خرید را بررسی کنید.</p>
+          <p>نشانی، روش ارسال و مبلغ نهایی را بررسی کنید.</p>
         </div>
         <a className="sf-orders-back" href="/cart">
           بازگشت به سبد خرید
@@ -359,12 +380,6 @@ export default function CheckoutPage() {
       </div>
 
       <CheckoutSteps />
-
-      {error && (
-        <div className="sf-order-alert" role="alert">
-          {error}
-        </div>
-      )}
 
       {pending && (
         <div
@@ -379,13 +394,14 @@ export default function CheckoutPage() {
         </div>
       )}
 
+      {addressDialog}
       <form className="sf-checkout-layout" onSubmit={submit}>
         <div className="sf-checkout-main">
           <section className="sf-order-panel">
             <div className="sf-order-panel-header">
               <h2>آدرس تحویل سفارش</h2>
               {!controlsDisabled && (
-                <a href="/account">مدیریت آدرس‌ها</a>
+                <button type="button" className="sf-cart-action" onClick={()=>dialog.current.showModal()}>＋ نشانی جدید</button>
               )}
             </div>
 
@@ -416,6 +432,7 @@ export default function CheckoutPage() {
                           required
                           onChange={() => {
                             setPreview(null);
+                            setPreviewLoading(true);
                             setError("");
                             setAddressId(String(address.id));
                           }}
@@ -452,6 +469,27 @@ export default function CheckoutPage() {
                   })}
                 </div>
               </fieldset>
+              {!controlsDisabled && <a className="sf-cart-action" href="/account?tab=addresses">ویرایش نشانی‌ها</a>}
+            </div>
+          </section>
+
+          <section className="sf-order-panel">
+            <div className="sf-order-panel-header"><h2>روش ارسال</h2></div>
+            <div className="sf-order-panel-body">
+              <fieldset className="sf-order-fieldset buy-shipping" disabled={controlsDisabled}>
+                <legend>انتخاب روش ارسال</legend>
+                {Object.entries(options).map(([key,cost])=>
+                  <label key={key} className={"sf-address-option "+(key===shippingMethod ? "is-selected" : "")}>
+                    <input type="radio" name="shipping" checked={key===shippingMethod}
+                      onChange={()=>{setError("");setPreview(null);setPreviewLoading(true);setShipping(key);}}/>
+                    <strong>{key==="express" ? "ارسال سریع" : "ارسال عادی"}</strong>
+                    <span>{cost ? money(cost) : "رایگان"}</span>
+                  </label>)}
+              </fieldset>
+              {!Object.keys(options).length && <p className="sf-order-help">{pending ?
+                (shippingMethod==="express" ? "ارسال سریع" : "ارسال عادی") : previewLoading ? "در حال دریافت روش‌های ارسال…" : "روش ارسال پس از بررسی سبد نمایش داده می‌شود."}</p>}
+              {shippingMethod!=="standard" && !preview && !previewLoading && !controlsDisabled &&
+                <button className="sf-cart-action" type="button" onClick={()=>{setError("");setPreviewLoading(true);setShipping("standard");}}>بازگشت به ارسال عادی</button>}
             </div>
           </section>
 
@@ -505,7 +543,7 @@ export default function CheckoutPage() {
                     type="button"
                     disabled={busy || !addressId}
                     onClick={() =>
-                      setPreviewAttempt((value) => value + 1)
+                      {setError("");setPreviewLoading(true);setPreviewAttempt((value) => value + 1);}
                     }
                   >
                     دریافت دوبارهٔ پیش‌نمایش
@@ -542,6 +580,21 @@ export default function CheckoutPage() {
 
         <aside className="sf-checkout-summary">
           <h2>خلاصهٔ سفارش</h2>
+          {!pending && <div className="buy-code">
+            <label htmlFor="promo">کد تخفیف</label>
+            <div>
+              <input id="promo" dir="ltr" autoComplete="off" maxLength={32} placeholder="کد را وارد کنید"
+                disabled={Boolean(couponCode)||busy} value={draft}
+                onChange={e=>setDraft(e.target.value)}
+                onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();if(draft.trim()){changeCoupon(draft.trim().toUpperCase());}}}}/>
+              <button type="button" disabled={busy || (!couponCode && !draft.trim())}
+                onClick={()=>{
+                  changeCoupon(couponCode ? "" : draft.trim().toUpperCase());
+                }}>{couponCode ? "حذف" : "اعمال"}</button>
+            </div>
+            {preview?.discount>0 && <small role="status">کد {preview.coupon_code} اعمال شد.</small>}
+          </div>}
+          {error && <p role="alert" className="sf-order-alert">{error}</p>}
 
           {pending ? (
             <div className="sf-order-amount-row is-total">
@@ -566,7 +619,10 @@ export default function CheckoutPage() {
                 </strong>
               </div>
 
-              <div className="sf-order-amount-row is-total">
+              {preview.discount>0 && <div className="sf-order-amount-row buy-saving">
+                <span>تخفیف کالاها</span><strong>{money(preview.discount)}</strong>
+              </div>}
+              <div className="sf-order-amount-row is-total" aria-live="polite">
                 <span>مبلغ قابل پرداخت</span>
                 <strong>{money(preview.total)}</strong>
               </div>
@@ -591,7 +647,7 @@ export default function CheckoutPage() {
               ? "در حال بررسی سفارش…"
               : pending
                 ? "بررسی نتیجهٔ ثبت سفارش"
-                : "تأیید و ثبت سفارش"}
+                : !couponCode && draft.trim() ? "اعمال کد و بررسی مبلغ" : "تأیید و ثبت سفارش"}
           </button>
 
           <p className="sf-order-reservation">
@@ -601,7 +657,8 @@ export default function CheckoutPage() {
           </p>
 
           <p className="sf-order-help">
-            پرداخت آنلاین هنوز فعال نشده است.
+            {preview?.fake_payment_enabled ? "پرداخت در مرحلهٔ بعد آزمایشی است و پولی جابه‌جا نمی‌شود." :
+              preview ? "درگاه پرداخت غیرفعال است. ثبت سفارش فقط موجودی را رزرو می‌کند." : ""}
           </p>
         </aside>
       </form>

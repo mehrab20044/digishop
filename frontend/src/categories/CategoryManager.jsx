@@ -1,7 +1,7 @@
 import { CategoryImageEditor, HomeCategoriesEditor } from "./CategoryShowcase";
 import DashboardSelect from "../components/DashboardSelect";
 import CategoryRules from "../catalog/CategoryRules";
-import { useUnsaved } from "../catalog/shared";
+import { useUnsaved } from "../catalog/useUnsaved";
 import { useEffect, useRef, useState } from "react";
 import { managementFetch } from "../managementAuth";
 import "./categories.css";
@@ -400,7 +400,8 @@ function CategoryForm({ editor, rows, onCancel, onSaved }) {
 }
 export default function CategoryManager({ resource, revision }) {
   const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedRevision, setLoadedRevision] = useState(null);
+  const loading = loadedRevision !== revision;
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState("");
@@ -418,18 +419,19 @@ export default function CategoryManager({ resource, revision }) {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    setLoading(true);
-    setError("");
     loadAll(controller.signal)
       .then((data) => {
         treeData(data);
-        if (active) setRows(data);
+        if (active) {
+          setRows(data);
+          setError("");
+        }
       })
       .catch((err) => {
         if (active && err.name !== "AbortError") setError(err.message);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedRevision(revision);
       });
     return () => {
       active = false;
@@ -497,7 +499,11 @@ export default function CategoryManager({ resource, revision }) {
           <button
             className="dc-link"
             type="button"
-            onClick={() => setAttempt((value) => value + 1)}
+            onClick={() => {
+              setLoadedRevision(null);
+              setError("");
+              setAttempt((value) => value + 1);
+            }}
           >
             دریافت دوباره
           </button>

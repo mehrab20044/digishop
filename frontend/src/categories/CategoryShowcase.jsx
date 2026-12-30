@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { managementFetch } from "../managementAuth";
-import { useUnsaved } from "../catalog/shared";
+import { useUnsaved } from "../catalog/useUnsaved";
 import DashboardSelect from "../components/DashboardSelect";
 import "./category-showcase.css";
 
@@ -46,10 +46,14 @@ export function HomeCategoriesEditor({ rows, canChange, onEdit }) {
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const lock = useRef(false);
-  useEffect(() => {
-    const c = new AbortController();
+  function retry() {
     setOriginal(null);
     setError("");
+    setAttempt((v) => v + 1);
+  }
+
+  useEffect(() => {
+    const c = new AbortController();
     managementFetch(BASE + "category-showcase/", { signal: c.signal })
       .then(read)
       .then((data) => {
@@ -125,7 +129,7 @@ export function HomeCategoriesEditor({ rows, canChange, onEdit }) {
       {error && (
         <p role="alert" className="dc-error">
           {error}{" "}
-          <button type="button" onClick={() => setAttempt((v) => v + 1)}>
+          <button type="button" onClick={retry}>
             دریافت دوباره
           </button>
         </p>
@@ -228,15 +232,15 @@ export function CategoryImageEditor({ category, onSaved }) {
     [error, setError] = useState("");
   const input = useRef(null),
     lock = useRef(false);
+  function selectImage(nextFile) {
+    setFile(nextFile);
+    setPreview(nextFile ? URL.createObjectURL(nextFile) : "");
+  }
+
   useEffect(() => {
-    if (!file) {
-      setPreview("");
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    if (preview) return () => URL.revokeObjectURL(preview);
+  }, [preview]);
+
   async function save(remove = false) {
     if (lock.current || (!remove && !file)) return;
     lock.current = true;
@@ -252,7 +256,7 @@ export function CategoryImageEditor({ category, onSaved }) {
           ...(remove ? {} : { body }),
         }),
       );
-      setFile(null);
+      selectImage(null);
       if (input.current) input.current.value = "";
       onSaved(saved);
     } catch (err) {
@@ -291,12 +295,13 @@ export function CategoryImageEditor({ category, onSaved }) {
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f && f.size > 5 * 1024 * 1024) {
+                  selectImage(null);
                   setError("حجم عکس بیش از ۵ مگابایت است.");
                   e.target.value = "";
                   return;
                 }
                 setError("");
-                setFile(f || null);
+                selectImage(f || null);
               }}
             />
           </label>

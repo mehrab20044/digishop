@@ -97,7 +97,7 @@ export default function StaffManager() {
 
   const lock = useRef(false);
   const editing = Boolean(form?.id);
-    const groupedPermissions = permissionGroups(
+  const groupedPermissions = permissionGroups(
     data?.permission_catalog || [],
   );
 
@@ -115,9 +115,6 @@ export default function StaffManager() {
   useEffect(() => {
     const controller = new AbortController();
 
-    setData(null);
-    setFailure("");
-
     const query = new URLSearchParams({
       page: String(page),
       search,
@@ -126,7 +123,9 @@ export default function StaffManager() {
     managementAuth.json(BASE + `?${query}`, {
       signal: controller.signal,
     })
-      .then(setData)
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result);
+      })
       .catch((error) => {
         if (!controller.signal.aborted) {
           setFailure(error.message);
@@ -196,13 +195,19 @@ export default function StaffManager() {
           ? "اطلاعات همکار ذخیره شد. ورود مجدد مدیریت او لازم است."
           : "همکار ساخته شد و با شماره و کد ورود وارد می‌شود.",
       );
-      setRevision((value) => value + 1);
+      refresh();
     } catch (error) {
       setFailure(error.message);
     } finally {
       lock.current = false;
       setBusy(false);
     }
+  }
+
+  function refresh() {
+    setData(null);
+    setFailure("");
+    setRevision((value) => value + 1);
   }
 
   function submitSearch(event) {
@@ -213,7 +218,7 @@ export default function StaffManager() {
     setPage(1);
     setSearch(String(values.get("search") || "").trim());
     setForm(null);
-    setRevision((value) => value + 1);
+    refresh();
   }
 
   return (
@@ -508,6 +513,7 @@ export default function StaffManager() {
               disabled={busy || !data.previous}
               onClick={() => {
                 setForm(null);
+                refresh();
                 setPage((value) => value - 1);
               }}
             >
@@ -522,6 +528,7 @@ export default function StaffManager() {
               disabled={busy || !data.next}
               onClick={() => {
                 setForm(null);
+                refresh();
                 setPage((value) => value + 1);
               }}
             >

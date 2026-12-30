@@ -36,7 +36,6 @@ DEFAULT_FOOTER = {
             "links": [
                 {"title": "محصولات", "url": "/products"},
                 {"title": "سبد خرید", "url": "/cart"},
-                {"title": "پیگیری سفارش", "url": "/account?tab=orders"},
             ],
         },
         {
@@ -44,7 +43,6 @@ DEFAULT_FOOTER = {
             "links": [
                 {"title": "حساب کاربری", "url": "/account"},
                 {"title": "آدرس‌ها", "url": "/account?tab=addresses"},
-                {"title": "علاقه‌مندی‌ها", "url": "/account?tab=favorites"},
             ],
         },
     ],

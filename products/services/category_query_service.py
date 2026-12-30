@@ -56,7 +56,7 @@ def descendant_ids(category_id, by_id, children):
     return result
 
 
-def filter_category_branches(queryset, category_ids):
+def filter_category_branches(queryset, category_ids, *, match_any=False):
     selected = []
 
     for value in category_ids:
@@ -82,19 +82,18 @@ def filter_category_branches(queryset, category_ids):
     _, by_id, children = category_graph()
     membership_model = Product.categories.through
 
-    for category_id in selected:
-        branch_ids = descendant_ids(
-            category_id,
-            by_id,
-            children,
-        )
+    branches = [descendant_ids(category_id, by_id, children) for category_id in selected]
+    if match_any:
+        branches = [set().union(*branches)]
+
+    for branch_ids in branches:
 
         memberships = membership_model.objects.filter(
             product_id=OuterRef("pk"),
             category_id__in=branch_ids,
         )
 
-        # Each selected branch adds an AND condition.
+        # Unless grouped above, each selected branch adds an AND condition.
         # Membership in any descendant inside one branch is sufficient.
         queryset = queryset.alias(
             _matches_category_branch=Exists(memberships),

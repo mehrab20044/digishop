@@ -1,7 +1,7 @@
 import DashboardSelect from "../components/DashboardSelect";
 import { StoreLayout } from "../Storefront";
 import PreviewFrame from "../appearance/PreviewFrame";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PageContent from "./PageContent";
 import { pageRequest, writePage } from "./page-api";
 import "./page-builder.css";
@@ -435,10 +435,12 @@ export default function PageManager({ resource, revision }) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [completedKey, setCompletedKey] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const listKey = JSON.stringify([listPage, search, refresh, revision]);
+  const loading = completedKey !== listKey;
   const [page, setPage] = useState(null);
   const [baseline, setBaseline] = useState("");
   const [preview, setPreview] = useState(false);
@@ -461,7 +463,6 @@ export default function PageManager({ resource, revision }) {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    setLoading(true);
     pageRequest(`?${new URLSearchParams({ page: listPage, search })}`, {
       signal: controller.signal,
     })
@@ -475,13 +476,13 @@ export default function PageManager({ resource, revision }) {
         if (active && err.name !== "AbortError") setError(err.message);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setCompletedKey(listKey);
       });
     return () => {
       active = false;
       controller.abort();
     };
-  }, [listPage, search, refresh, revision]);
+  }, [listPage, search, listKey]);
   useEffect(() => {
     if (!dirty) return undefined;
     function leave(event) {
@@ -658,7 +659,7 @@ export default function PageManager({ resource, revision }) {
         }));
     });
   }
-  const closePreview = useRef(() => setPreview(false)).current;
+  const closePreview = useCallback(() => setPreview(false), []);
   if (!page)
     return (
       <section className="pbe-manager" dir="rtl">
@@ -843,6 +844,9 @@ export default function PageManager({ resource, revision }) {
                 ["simple", "صفحهٔ ساده"],
                 ["about", "دربارهٔ ما"],
                 ["landing", "تبلیغاتی"],
+                ["faq", "سؤالات متداول"],
+                ["contact", "تماس با ما"],
+                ["terms", "قوانین"],
               ].map(([layout, label]) => (
                 <button
                   type="button"
@@ -873,6 +877,9 @@ export default function PageManager({ resource, revision }) {
             <small>
               انتخاب چیدمان، محتوای فعلی را حذف نمی‌کند؛ برای صفحهٔ خالی بخش‌های
               آماده می‌سازد.
+              {page.layout === "faq" && " عنوان هر بخش متنی سؤال و متن آن پاسخ است."}
+              {page.layout === "terms" && " عنوان بخش‌های متنی در فهرست قوانین می‌آید."}
+              {page.layout === "contact" && " راه‌های ارتباطی از تنظیمات منتشرشدهٔ فوتر خوانده می‌شوند."}
             </small>
           </section>
           <div className="pbe-blocks-heading">

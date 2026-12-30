@@ -1,3 +1,4 @@
+import { sendStoreError } from "./store-error.js";
 const prefix = "/products/category/";
 export default function categorySEO(backend) {
   async function resolve(url) {
@@ -18,11 +19,11 @@ export default function categorySEO(backend) {
         if ((!url.pathname.startsWith(prefix) && !legacy) || !["GET", "HEAD"].includes(req.method)) return next();
         try {
           const data = await resolve(url);
-          if (!data) { res.statusCode = 404; res.setHeader("Content-Type", "text/html; charset=utf-8"); return res.end('<html lang="fa" dir="rtl"><title>دسته پیدا نشد</title><h1>دسته‌بندی پیدا نشد</h1><a href="/products">محصولات</a></html>'); }
+          if (!data) return sendStoreError(req, res, 404, "دسته‌بندی پیدا نشد");
           if (legacy) url.searchParams.delete("category");
           if (url.pathname !== data.url) { res.statusCode = 301; res.setHeader("Location", data.url + url.search); return res.end(); }
           next();
-        } catch { res.statusCode = 503; res.end("Category service temporarily unavailable"); }
+        } catch { sendStoreError(req, res, 503); }
       });
     },
     async transformIndexHtml(html, context) {
@@ -31,14 +32,11 @@ export default function categorySEO(backend) {
       try {
         const data = await resolve(url);
         if (!data) return html;
-        let head = `<title>${escape(data.name)} | دیجی‌شاپ</title><link rel="canonical" href="${escape(data.url)}"><meta name="description" content="${escape(data.description || data.name)}">`;
-        const structured = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: (data.breadcrumbs || []).map((part, index) => ({ "@type": "ListItem", position: index + 1, name: part.name, item: part.url })) };
-        head += '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, "\\u003c") + '</script>';
         if (data.description?.trim()) {
           const content = `<section class="sf-category-description"><h2>دربارهٔ ${escape(data.name)}</h2><p style="white-space:pre-wrap">${escape(data.description)}</p></section>`;
           html = html.replace('<div id="root"></div>', '<div id="root">' + content + '</div>');
         }
-        return html.replace(/<title>[\s\S]*?<\/title>/i, "").replace("</head>", head + "</head>");
+        return html;
       } catch { return html; }
     },
   };

@@ -69,7 +69,7 @@ def save_page(actor, data, page_id=None):
     page.slug = slug
     page.blocks = validate_blocks(data.get("blocks", page.blocks))
     layout = data.get("layout", page.layout)
-    if layout not in {"simple", "about", "landing"}:
+    if layout not in {"simple", "about", "landing", "faq", "terms", "contact"}:
         raise ValidationError({"layout": "قالب معتبر نیست."})
     page.layout = layout
     visible = data.get("footer_visible", page.footer_visible)

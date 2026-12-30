@@ -1,6 +1,8 @@
 import { useState } from "react";
 import {
   categoryLink,
+  directoryRoots,
+  flattenCategoryTree,
   useCategoryTree,
   normalizeCategory,
 } from "./category-data";
@@ -38,88 +40,40 @@ export function CategoryPicture({ category, eager = false }) {
     </span>
   );
 }
-function matches(node, query) {
-  return (
-    !query ||
-    normalizeCategory(node.name).includes(query) ||
-    (node.children || []).some((child) => matches(child, query))
-  );
+function directoryLink(node) {
+  return node?.children?.length ? "/categories?branch=" + node.id : categoryLink("", node);
 }
-function Branch({ node, depth = 0, query }) {
-  const [expanded, setExpanded] = useState(depth === 0);
-  if (!matches(node, query)) return null;
-  const children = node.children || [];
-  const show = Boolean(query) || expanded;
-  return (
-    <li className={`cat-branch cat-depth-${Math.min(depth, 2)}`}>
-      <div className="cat-branch-head">
-        <a href={categoryLink("", node)} className="cat-node-link">
-          <CategoryPicture category={node} />
-          <span>
-            <strong>{node.name}</strong>
-            <small>
-              {children.length
-                ? `${children.length.toLocaleString("fa-IR")} زیر‌دسته`
-                : "دیدن محصولات"}
-            </small>
-          </span>
-        </a>
-        {children.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-expanded={show}
-            aria-label={`${show ? "بستن" : "نمایش"} زیر‌دسته‌های ${node.name}`}
-            disabled={Boolean(query)}
-          >
-            {show ? "−" : "+"}
-          </button>
-        )}
-      </div>
-      {show && children.length > 0 && (
-        <ul className="cat-children">
-          {children.map((child) => (
-            <Branch
-              key={child.id}
-              node={child}
-              depth={depth + 1}
-              query={query}
-            />
-          ))}
-        </ul>
-      )}
-    </li>
-  );
-}
-export default function CategoryDirectory() {
+
+export default function CategoryDirectory({ search }) {
   const { data, error, loading, retry } = useCategoryTree();
-  const [search, setSearch] = useState("");
-  const query = normalizeCategory(search.trim());
-  const roots = (data || []).filter((node) => matches(node, query));
+  const [term, setTerm] = useState("");
+  const query = normalizeCategory(term.trim());
+  const flat = flattenCategoryTree(data);
+  const branch = new URLSearchParams(search).get("branch");
+  const current = flat.find(node => String(node.id) === branch);
+  const ancestors = current?.path.slice(0, -1) || [];
+  const rows = query
+    ? flat.filter(node => normalizeCategory(node.name).includes(query))
+    : current?.children || directoryRoots(data);
   return (
-    <section className="cat-directory" aria-labelledby="cat-directory-title">
-      <nav className="sf-breadcrumb" aria-label="مسیر صفحه">
+    <section className="cat-directory" data-page-pending={!data && !error ? "" : undefined} aria-labelledby="cat-directory-title">
+      <nav className="cat-trail" aria-label="مسیر دسته‌بندی">
         <a href="/">فروشگاه</a>
-        <span>/</span>
-        <span>همهٔ دسته‌بندی‌ها</span>
+        {current && <a href="/categories">همهٔ دسته‌ها</a>}
+        {ancestors.map(node => <a key={node.id} href={"/categories?branch=" + node.id}>{node.name}</a>)}
+        <span aria-current="page">{current?.name || "دسته‌بندی‌ها"}</span>
       </nav>
       <div className="cat-directory-heading">
         <div>
-          <span className="sf-overline">از دستهٔ اصلی تا انتخاب دقیق‌تر</span>
-          <h1 id="cat-directory-title">همهٔ دسته‌بندی‌ها</h1>
-          <p>
-            برای دیدن محصولات، نام دسته را بزنید؛ برای بازکردن زیرشاخه‌ها، دکمهٔ
-            + را انتخاب کنید.
-          </p>
+          <h1 id="cat-directory-title">{current?.name || "همهٔ دسته‌بندی‌ها"}</h1>
+          <a className="cat-browse" href={current ? categoryLink("", current) : "/products"}>
+            {current ? "همهٔ محصولات " + current.name : "دیدن همهٔ محصولات"} ←
+          </a>
         </div>
         <label>
-          <span>پیداکردن دسته</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="مثلاً لپ‌تاپ یا گیمینگ…"
-          />
+          جست‌وجو در همهٔ دسته‌ها
+          <input type="search" value={term} maxLength={100} onChange={e => setTerm(e.target.value)}
+            placeholder="مثلاً کیبورد یا ساعت هوشمند" />
         </label>
       </div>
       {loading && !data && (
@@ -135,25 +89,43 @@ export default function CategoryDirectory() {
           </button>
         </div>
       )}
-      {data && !roots.length && (
-        <div className="sf-message">
+      {data && !rows.length && (
+        <div className="sf-message" role="status">
           <h2>{query ? "دسته‌ای پیدا نشد" : "هنوز دسته‌ای ثبت نشده است"}</h2>
           {query && (
             <button
               type="button"
               className="sf-button"
-              onClick={() => setSearch("")}
+              onClick={() => setTerm("")}
             >
               پاک‌کردن جست‌وجو
             </button>
           )}
         </div>
       )}
-      {roots.length > 0 && (
+      {query && rows.length > 0 && <p role="status" className="cat-match">
+        {rows.length.toLocaleString("fa")} دسته پیدا شد
+      </p>}
+      {rows.length > 0 && (
         <ul className="cat-directory-grid">
-          {roots.map((node) => (
-            <Branch key={node.id} node={node} query={query} />
-          ))}
+          {rows.map(node => {
+            const children = node.children || [];
+            return <li className="cat-branch" key={node.id}>
+              <a className="cat-node-link" href={directoryLink(node)}>
+                <CategoryPicture category={node} eager />
+                <span>
+                  <strong>{node.name}</strong>
+                  <small>{query && node.path.length > 1
+                    ? node.path.slice(0, -1).map(part => part.name).join(" / ")
+                    : children.length ? children.length.toLocaleString("fa") + " زیردسته" : "مشاهدهٔ کالاها"}</small>
+                </span>
+                <span className="cat-arrow" aria-hidden="true">‹</span>
+              </a>
+              {!query && children.length > 0 && <div className="cat-preview">
+                {children.map(child => <a key={child.id} href={directoryLink(child)}>{child.name}</a>)}
+              </div>}
+            </li>;
+          })}
         </ul>
       )}
     </section>

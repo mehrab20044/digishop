@@ -1,3 +1,4 @@
+import PurchaseSteps from "../orders/PurchaseSteps";
 import { useEffect, useRef, useState } from "react";
 
 import { hasSession } from "../customerAuth";
@@ -38,9 +39,9 @@ function statusMessage(status) {
 
 export default function FakePaymentPage({ paymentId }) {
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(hasSession);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => hasSession() ? "" : "برای مشاهدهٔ پرداخت وارد حساب مشتری شوید.");
   const [attempt, setAttempt] = useState(0);
   const [uncertain, setUncertain] = useState(false);
 
@@ -55,19 +56,18 @@ export default function FakePaymentPage({ paymentId }) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!hasSession()) {
-      setError("برای مشاهدهٔ پرداخت وارد حساب مشتری شوید.");
-      setLoading(false);
-      return undefined;
-    }
-
-    let active = true;
-    const controller = new AbortController();
-
+  function retry() {
     setLoading(true);
     setError("");
     setData(null);
+
+    setAttempt(value => value + 1);
+  }
+
+  useEffect(() => {
+    if (!hasSession()) return;
+    let active = true;
+    const controller = new AbortController();
 
     loadFakePayment(paymentId, { signal: controller.signal })
       .then((result) => {
@@ -105,6 +105,7 @@ export default function FakePaymentPage({ paymentId }) {
 
       if (!mounted.current) return;
 
+      window.scrollTo(0, 0);
       setData((current) => ({
         ...current,
         payment,
@@ -117,6 +118,7 @@ export default function FakePaymentPage({ paymentId }) {
 
       setError(err.message);
       setUncertain(true);
+      window.scrollTo(0, 0);
     } finally {
       lock.current = false;
 
@@ -125,13 +127,16 @@ export default function FakePaymentPage({ paymentId }) {
   }
 
   const payment = data?.payment;
+  const paid = payment?.status === "succeeded";
+  const finished = paid || ["cancelled","failed","expired"].includes(payment?.status);
   const canDecide = Boolean(data?.can_decide && !uncertain);
 
   return (
-    <section className="sf-orders">
+    <section className="sf-orders buy buy-gateway">
+      <PurchaseSteps step={finished ? 4 : 3} paid={paid}/>
       <div className="sf-orders-heading">
         <div>
-          <h1>درگاه پرداخت آزمایشی</h1>
+          <h1>{finished ? "نتیجهٔ پرداخت" : "درگاه پرداخت آزمایشی"}</h1>
           <p>ویژهٔ آزمایش فرایند خرید فروشگاه</p>
         </div>
         <a className="sf-orders-back" href="/orders">
@@ -145,7 +150,7 @@ export default function FakePaymentPage({ paymentId }) {
       </div>
 
       {loading && (
-        <div className="sf-order-empty" role="status">
+        <div className="sf-order-empty" data-page-pending="" role="status">
           <p>در حال دریافت اطلاعات پرداخت…</p>
         </div>
       )}
@@ -168,7 +173,7 @@ export default function FakePaymentPage({ paymentId }) {
           <button
             className="sf-button"
             type="button"
-            onClick={() => setAttempt((value) => value + 1)}
+            onClick={retry}
           >
             تلاش دوباره
           </button>
@@ -177,7 +182,10 @@ export default function FakePaymentPage({ paymentId }) {
 
       {payment && !loading && (
         <div className="sf-order-success">
-          <h1>{payment.status_label}</h1>
+          <div className={"sf-order-success-icon "+(paid ? "" : "buy-neutral")} aria-hidden="true">
+            {paid ? "✓" : finished ? "×" : "…"}
+          </div>
+          <h2>{payment.status_label}</h2>
 
           <p role="status">{statusMessage(payment.status)}</p>
 
@@ -258,9 +266,7 @@ export default function FakePaymentPage({ paymentId }) {
                 className="sf-cart-action"
                 type="button"
                 disabled={busy}
-                onClick={() =>
-                  setAttempt((value) => value + 1)
-                }
+                onClick={retry}
               >
                 تازه‌سازی اطلاعات صفحه
               </button>
@@ -272,8 +278,9 @@ export default function FakePaymentPage({ paymentId }) {
               className="sf-button sf-order-secondary"
               href={`/orders/${payment.order_id}`}
             >
-              بازگشت به جزئیات سفارش
+              {paid ? "پیگیری سفارش" : "بازگشت به جزئیات سفارش"}
             </a>
+            {finished && <a className="sf-button" href="/products">بازگشت به فروشگاه</a>}
           </div>
         </div>
       )}

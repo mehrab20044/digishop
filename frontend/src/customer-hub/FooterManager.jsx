@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../catalog/api";
-import { useUnsaved } from "../catalog/shared";
+import { useUnsaved } from "../catalog/useUnsaved";
 import DashboardSelect from "../components/DashboardSelect";
 import "../catalog/workspace.css";
 import "./owner-hub.css";

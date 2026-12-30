@@ -160,3 +160,26 @@
 
 .sf-studio .dg-category { --dg-accent:var(--store-primary);--dg-border:var(--studio-line);color:var(--store-text); }
 .sf-studio .dg-trigger { color:var(--store-text); }
+
+.sf-studio .sf-demo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 2px 24px;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--store-primary, #176b61) 38%, #101827);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.sf-demo bdi {
+  display: inline-block;
+  margin-inline: 4px;
+  padding-inline: 8px;
+  border: 1px dashed #ffffff92;
+  border-radius: 6px;
+  letter-spacing: 1px;
+  font-weight: 700;
+  user-select: all;
+}

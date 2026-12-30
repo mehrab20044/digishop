@@ -1,3 +1,4 @@
+import process from "node:process";
 import canonicalSEO from "./canonical-seo-plugin.js";
 import pageShell from "./page-shell-plugin.js";
 import categorySEO from "./category-seo-plugin.js";
@@ -17,6 +18,8 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 5173,
     strictPort: true,
+    // Docker Desktop bind mounts may miss native file change notifications.
+    watch: process.env.API_PROXY_TARGET ? { usePolling: true, interval: 800 } : undefined,
     proxy: Object.fromEntries(
       [
         "/robots.txt",

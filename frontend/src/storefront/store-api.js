@@ -11,6 +11,11 @@ export function money(value) {
   return Number.isFinite(amount) ? `${number(amount)} ${PRICE_UNIT}` : 'قیمت در دسترس نیست';
 }
 
+export function productPrice(product) {
+  const variable = new Set(product.variants?.map(item => item.price)).size > 1;
+  return (variable && product.effective_price != null ? "از " : "") + money(product.effective_price);
+}
+
 export function safeImage(value) {
   if (typeof value !== 'string' || !value) return null;
   try {
@@ -19,8 +24,9 @@ export function safeImage(value) {
   } catch { return null; }
 }
 
-export function cover(product) {
-  return safeImage(product.images?.find(image => image.is_primary)?.image)
+export function cover(product, size = "card") {
+  const image = product.images?.find(item => item.is_primary) || product.images?.[0];
+  return safeImage(image?.previews?.[size]) || safeImage(image?.image)
     || safeImage(product.images?.[0]?.image) || safeImage(product.image);
 }
 

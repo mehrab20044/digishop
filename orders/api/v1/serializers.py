@@ -1,9 +1,15 @@
+from django.conf import settings
 from rest_framework import serializers
 
 from orders.models import Order, OrderItem
 
 
-class OrderCreateSerializer(serializers.Serializer):
+class OrderOptions(serializers.Serializer):
+    coupon_code = serializers.RegexField(r"\A[A-Za-z0-9_-]*\Z", max_length=32, allow_blank=True, default="")
+    shipping_method = serializers.ChoiceField(choices=["standard", "express"], default="standard")
+
+
+class OrderCreateSerializer(OrderOptions):
     address_id = serializers.IntegerField(min_value=1)
     request_id = serializers.UUIDField()
     expected_total = serializers.IntegerField(min_value=1)
@@ -36,6 +42,11 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
 
 class OrderListSerializer(serializers.ModelSerializer):
+    fake_payment_enabled = serializers.SerializerMethodField()
+
+    def get_fake_payment_enabled(self, obj):
+        return settings.PAYMENTS_FAKE_ENABLED
+
     status_label = serializers.CharField(
         source="get_status_display",
         read_only=True,
@@ -49,6 +60,10 @@ class OrderListSerializer(serializers.ModelSerializer):
             "status_label",
             "currency",
             "subtotal",
+            "shipping_method",
+            "coupon_code",
+            "discount",
+            "fake_payment_enabled",
             "shipping_cost",
             "total",
             "expires_at",
@@ -82,7 +97,7 @@ class OrderDetailSerializer(OrderListSerializer):
         read_only_fields = fields
 
 
-class OrderPreviewRequestSerializer(serializers.Serializer):
+class OrderPreviewRequestSerializer(OrderOptions):
     address_id = serializers.IntegerField(min_value=1)
 
 
@@ -114,6 +129,11 @@ class OrderPreviewItemSerializer(serializers.Serializer):
 
 
 class OrderPreviewSerializer(serializers.Serializer):
+    shipping_options = serializers.DictField(child=serializers.IntegerField(), read_only=True)
+    shipping_method = serializers.CharField(read_only=True)
+    coupon_code = serializers.CharField(read_only=True)
+    discount = serializers.IntegerField(read_only=True)
+    fake_payment_enabled = serializers.BooleanField(read_only=True)
     address_id = serializers.IntegerField(read_only=True)
     address = OrderAddressSnapshotSerializer(read_only=True)
     currency = serializers.CharField(read_only=True)

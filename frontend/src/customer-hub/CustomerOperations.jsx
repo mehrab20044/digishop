@@ -18,9 +18,6 @@ export default function CustomerOperations({ resource }) {
   const lock = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
-    setData(null);
-    setPolicy(null);
-    setError("");
     api(
       `customer-operations/?${new URLSearchParams({ kind: tab, page, status })}`,
       undefined,
@@ -28,6 +25,7 @@ export default function CustomerOperations({ resource }) {
       controller.signal,
     )
       .then((result) => {
+        if (controller.signal.aborted) return;
         if (tab === "policy") setPolicy(result);
         else setData(result);
       })
@@ -36,6 +34,13 @@ export default function CustomerOperations({ resource }) {
       });
     return () => controller.abort();
   }, [tab, page, status, revision]);
+  function refresh() {
+    setData(null);
+    setPolicy(null);
+    setError("");
+    setRevision((v) => v + 1);
+  }
+
   async function perform(payload, method) {
     if (lock.current) return;
     lock.current = true;
@@ -45,7 +50,7 @@ export default function CustomerOperations({ resource }) {
     try {
       await api("customer-operations/", payload, method);
       setNotice("تغییر ذخیره شد.");
-      setRevision((v) => v + 1);
+      refresh();
     } catch (error) {
       setError(error.message);
     } finally {
@@ -72,6 +77,8 @@ export default function CustomerOperations({ resource }) {
               type="button"
               disabled={busy}
               onClick={() => {
+                if (tab === key && page === 1) return;
+                refresh();
                 setTab(key);
                 setPage(1);
               }}
@@ -83,7 +90,7 @@ export default function CustomerOperations({ resource }) {
       {error && (
         <p className="cw-error" role="alert">
           {error}
-          <button type="button" onClick={() => setRevision((v) => v + 1)}>
+          <button type="button" onClick={refresh}>
             تازه‌سازی
           </button>
         </p>
@@ -99,6 +106,7 @@ export default function CustomerOperations({ resource }) {
           <DashboardSelect
             value={status}
             onChange={(event) => {
+              refresh();
               setStatus(event.target.value);
               setPage(1);
             }}
@@ -305,7 +313,10 @@ export default function CustomerOperations({ resource }) {
           <button
             type="button"
             disabled={busy || !data.previous}
-            onClick={() => setPage((v) => v - 1)}
+            onClick={() => {
+              refresh();
+              setPage((v) => v - 1);
+            }}
           >
             صفحه قبل
           </button>
@@ -313,7 +324,10 @@ export default function CustomerOperations({ resource }) {
           <button
             type="button"
             disabled={busy || !data.next}
-            onClick={() => setPage((v) => v + 1)}
+            onClick={() => {
+              refresh();
+              setPage((v) => v + 1);
+            }}
           >
             صفحه بعد
           </button>

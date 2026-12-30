@@ -6,7 +6,7 @@ function getSnapshot() {
   return window.location.pathname + window.location.search;
 }
 
-function subscribe(listener) {
+export function subscribeStoreLocation(listener) {
   window.addEventListener(EVENT, listener);
   window.addEventListener("popstate", listener);
 
@@ -22,6 +22,7 @@ function isCatalogPath(pathname) {
   return (
     path === "/" ||
     path === "/products" ||
+    /^\/products\/[1-9]\d*$/.test(path) ||
     path === "/categories" ||
     path.startsWith("/products/category/")
   );
@@ -42,10 +43,10 @@ export function navigateStore(href) {
 
   const next = url.pathname + url.search;
 
-  if (next === getSnapshot()) return;
-
-  window.history.pushState(null, "", next);
-  window.dispatchEvent(new Event(EVENT));
+  if (next !== getSnapshot()) {
+    window.history.pushState(null, "", next);
+    window.dispatchEvent(new Event(EVENT));
+  }
 
   requestAnimationFrame(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -60,7 +61,7 @@ export function navigateStore(href) {
 }
 
 export function useStoreLocation() {
-  const location = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const location = useSyncExternalStore(subscribeStoreLocation, getSnapshot, getSnapshot);
 
   useEffect(() => {
     function onClick(event) {
@@ -75,14 +76,16 @@ export function useStoreLocation() {
         return;
       }
 
-      const anchor = event.target.closest?.("a[href]");
+      // Menus can unmount on click before the event reaches document.
+      const path = event.composedPath();
+      const anchor = path.find(node => node.matches?.("a[href]"));
 
       if (
         !anchor ||
-        !anchor.closest(".sf-root") ||
+        !path.some(node => node.matches?.(".sf-root")) ||
         anchor.hasAttribute("download") ||
         (anchor.target && anchor.target !== "_self") ||
-        anchor.closest('[contenteditable="true"]')
+        path.some(node => node.matches?.('[contenteditable="true"]'))
       ) {
         return;
       }

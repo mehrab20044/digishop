@@ -34,7 +34,7 @@ from products.services.catalog_workflow import (
 
 
 @contextmanager
-def test_lock():
+def noop_catalog_lock():
     with transaction.atomic():
         yield
 
@@ -48,7 +48,7 @@ class CatalogWorkflowTests(TestCase):
             "dashboard.api.v1.workspace.category_tree_write_lock",
             "dashboard.api.v1.catalog.category_tree_write_lock",
         ]:
-            mock = patch(target, test_lock)
+            mock = patch(target, noop_catalog_lock)
             mock.start()
             self.addCleanup(mock.stop)
         self.category = Category(name="پیراهن", slug="shirts")

@@ -11,7 +11,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { managementFetch } from "./managementAuth";
 import DashboardHome from "./DashboardHome";
-import Editor, { CREATABLE, EDITABLE } from "./Editor";
+import Editor from "./Editor";
+import { CREATABLE, EDITABLE } from "./editorResources";
 import ProductGallery from "./ProductGallery";
 import ProductPublication from "./ProductPublication";
 import SEOManager from "./SEOManager";

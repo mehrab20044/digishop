@@ -1,8 +1,11 @@
+import { useSlideDrag } from "../storefront/useSlideDrag";
+import { Chevron } from "../storefront/HomeRails";
 import { useEffect, useRef, useState } from "react";
 import "./banners.css";
+import "./campaign.css";
 
 
-export function BannerCard({ banner, eager = false }) {
+export function BannerCard({ banner, eager = false, onFailure }) {
   const videoRef = useRef(null);
   const [paused, setPaused] = useState(true);
 
@@ -72,6 +75,7 @@ export function BannerCard({ banner, eager = false }) {
     <video
       ref={videoRef}
       key={video}
+      onError={onFailure}
       src={video}
       poster={image || undefined}
       muted
@@ -84,6 +88,7 @@ export function BannerCard({ banner, eager = false }) {
     />
   ) : (
     <img
+      onError={onFailure}
       src={image}
       alt={label}
       loading={eager ? "eager" : "lazy"}
@@ -105,6 +110,20 @@ export function BannerCard({ banner, eager = false }) {
     } else {
       element.pause();
     }
+  }
+
+  if (!isVideo && banner.placement === "hero" && banner.show_text && banner.layout === "split" && banner.href) {
+    return <a className="campaign" data-campaign={banner.id} href={banner.href}>
+      <div className="campaign-copy">
+        {banner.body && <bdi dir="auto">{banner.body}</bdi>}
+        <h2>{banner.title}</h2>
+        <span>{banner.button_label || "مشاهده"} <Chevron /></span>
+      </div>
+      <div className="campaign-art">
+        <i aria-hidden="true" />
+        {media}
+      </div>
+    </a>;
   }
 
   return (
@@ -142,12 +161,14 @@ const EMPTY_BANNERS = {
   bottom: [],
 };
 
+let lastFeed;
 function useBannerFeed() {
-  const [data, setData] = useState(EMPTY_BANNERS);
+  const [data, setData] = useState(() => lastFeed && Date.now() < lastFeed.until ? lastFeed.data : null);
 
   useEffect(() => {
     const controller = new AbortController();
     let timer;
+    const fallback = setTimeout(() => setData(value => value || EMPTY_BANNERS), 4000);
 
     async function load() {
       let delay = 15000;
@@ -166,7 +187,7 @@ function useBannerFeed() {
 
         if (controller.signal.aborted) return;
 
-        setData(result);
+        setData(result || EMPTY_BANNERS);
         delay = 60000;
 
         if (result.next_change_at && result.server_time) {
@@ -178,8 +199,10 @@ function useBannerFeed() {
             delay = Math.max(1000, Math.min(60000, remaining + 100));
           }
         }
+        lastFeed = { data: result, until: Date.now() + delay };
       } catch {
         if (!controller.signal.aborted) {
+          lastFeed = null;
           // بنر زمان‌دارِ قدیمی پس از قطع ارتباط باقی نماند.
           setData(EMPTY_BANNERS);
         }
@@ -194,6 +217,7 @@ function useBannerFeed() {
 
     return () => {
       controller.abort();
+      clearTimeout(fallback);
       window.clearTimeout(timer);
     };
   }, []);
@@ -201,9 +225,9 @@ function useBannerFeed() {
   return data;
 }
 
-function BannerSlider({ rows }) {
+function BannerSlider({ rows, onFailure }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const drag = useSlideDrag(step => goTo(current + step), rows.length > 1);
   const [interacting, setInteracting] = useState(false);
   const [playing, setPlaying] = useState(false);
 
@@ -213,7 +237,6 @@ function BannerSlider({ rows }) {
   useEffect(() => {
     if (
       rows.length < 2 ||
-      paused ||
       interacting ||
       playing ||
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
@@ -228,9 +251,10 @@ function BannerSlider({ rows }) {
     }, interval * 1000);
 
     return () => window.clearInterval(timer);
-  }, [rows.length, current, interval, paused, interacting, playing]);
+  }, [rows.length, current, interval, interacting, playing]);
 
   if (!rows.length) return null;
+  const next = rows[(current + 1) % rows.length];
 
   function goTo(next) {
     setPlaying(false);
@@ -240,8 +264,9 @@ function BannerSlider({ rows }) {
   return (
     <section
       className="bn-carousel"
+      {...drag}
       aria-label="پیشنهادهای فروشگاه"
-      onMouseEnter={() => setInteracting(true)}
+      onPointerEnter={event => setInteracting(event.pointerType === "mouse")}
       onMouseLeave={() => {
         setInteracting(
           document.activeElement instanceof Element &&
@@ -258,9 +283,12 @@ function BannerSlider({ rows }) {
       onPauseCapture={() => setPlaying(false)}
       onEndedCapture={() => setPlaying(false)}
     >
+      {rows.length > 1 && next.media_type === "image" && next.image_url &&
+        <link rel="prefetch" as="image" href={next.image_url} />}
       <BannerCard
         key={rows[current].id}
         banner={rows[current]}
+        onFailure={onFailure}
         eager
       />
 
@@ -271,7 +299,7 @@ function BannerSlider({ rows }) {
             aria-label="بنر قبلی"
             onClick={() => goTo(current - 1)}
           >
-            ›
+            <Chevron right />
           </button>
 
           <div className="bn-dots">
@@ -292,17 +320,9 @@ function BannerSlider({ rows }) {
             aria-label="بنر بعدی"
             onClick={() => goTo(current + 1)}
           >
-            ‹
+            <Chevron />
           </button>
 
-          <button
-            type="button"
-            className="bn-pause"
-            aria-label={paused ? "شروع نمایش خودکار" : "توقف نمایش خودکار"}
-            onClick={() => setPaused((value) => !value)}
-          >
-            {paused ? "▶" : "Ⅱ"}
-          </button>
         </div>
       )}
     </section>
@@ -311,7 +331,34 @@ function BannerSlider({ rows }) {
 
 export function Promotions({ placement }) {
   const data = useBannerFeed();
-  const rows = data[placement] || [];
+  return <Placement placement={placement} rows={data?.[placement] || []} />;
+}
+
+function mediaKey(row) {
+  return row.media_type === "video"
+    ? row.video_url || row.mobile_video_url
+    : row.image_url || row.mobile_image_url;
+}
+
+export function HomeBanners({ children }) {
+  const feed = useBannerFeed();
+  const data = feed || EMPTY_BANNERS;
+  const [failed, setFailed] = useState([]);
+  const hero = (data.hero || []).filter(row => mediaKey(row) && !failed.includes(mediaKey(row)));
+  function markFailed(event) {
+    const file = event.currentTarget.getAttribute("src");
+    const row = hero.find(item => [item.image_url, item.mobile_image_url, item.video_url, item.mobile_video_url].includes(file));
+    if (row) setFailed(previous => [...previous, mediaKey(row)]);
+  }
+  return children({
+    pending: !feed,
+    hero: hero.length ? <BannerSlider rows={hero} onFailure={markFailed} /> : null,
+    tiles: data.tiles?.length ? <Placement placement="tiles" rows={data.tiles} /> : null,
+    bottom: data.bottom?.length ? <Placement placement="bottom" rows={data.bottom} /> : null,
+  });
+}
+
+function Placement({ placement, rows }) {
 
   if (!rows.length) return null;
 

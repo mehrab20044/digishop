@@ -72,11 +72,13 @@ function orderPath(orderId) {
   return `${value}/`;
 }
 
-export function previewOrder(addressId, { signal } = {}) {
+export function previewOrder(addressId, { signal, shippingMethod, couponCode } = {}) {
   return request("preview/", {
     method: "POST",
     data: {
       address_id: addressId,
+      shipping_method: shippingMethod,
+      coupon_code: couponCode,
     },
     signal,
   });
@@ -86,12 +88,16 @@ export function createOrder({
   addressId,
   requestId,
   expectedTotal,
+  shippingMethod,
+  couponCode,
   customerNote = "",
 }) {
   return request("", {
     method: "POST",
     data: {
       address_id: addressId,
+      shipping_method: shippingMethod,
+      coupon_code: couponCode,
       request_id: requestId,
       expected_total: expectedTotal,
       customer_note: customerNote,

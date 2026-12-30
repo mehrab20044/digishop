@@ -113,6 +113,11 @@ export function useCategoryTree() {
   };
 }
 
+// Keep the configured order within each group, with illustrated roots first.
+export function directoryRoots(data) {
+  return [...(data || [])].sort((a, b) => Number(!!b.image_url) - Number(!!a.image_url));
+}
+
 export function flattenCategoryTree(roots = []) {
   const rows = [];
   const seen = new Set();

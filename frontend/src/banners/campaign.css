@@ -1,0 +1,78 @@
+.shop-home .bn-carousel { height:var(--hero-height); }
+.shop-home .bn-carousel :is(.ad-banner,.ad-banner-link,.ad-banner img,.ad-banner video) {
+  height:100%; object-fit:contain;
+}
+.campaign {
+  --ink:#133e39; --wash:#d5f7ea; --line:#27a98c;
+  position:relative; isolation:isolate; display:grid; overflow:hidden;
+  grid-template-columns:52% 48%; grid-template-rows:minmax(0,1fr);
+  width:100%; height:100%; min-height:inherit; align-items:center;
+  background:linear-gradient(115deg,#fff 15%,var(--wash) 78%);
+}
+.campaign[data-campaign="market-TLP-8759"] { --ink:#331965; --wash:#e8ddff; --line:#915deb; }
+.campaign[data-campaign="market-TLP-78229"] { --ink:#54291b; --wash:#ffe3c8; --line:#ed8646; }
+.campaign[data-campaign="market-TLP-42745"] { --ink:#103865; --wash:#c9ecff; --line:#2695ee; }
+.campaign[data-campaign="market-TLP-578240"] { --ink:#323d15; --wash:#e6f4be; --line:#80a839; }
+.campaign[data-campaign="market-TLP-312213"] { --ink:#68263c; --wash:#ffdce6; --line:#ed6b94; }
+.campaign[data-campaign="market-TLP-167567"] { --ink:#142c59; --wash:#dae6ff; --line:#5982ee; }
+.campaign[data-campaign="market-TLP-568081"] { --ink:#451959; --wash:#f7dffd; --line:#b252d6; }
+.campaign-copy { padding-inline-start:13%; color:var(--ink); min-width:0; }
+.campaign-copy bdi {
+  display:block; font-size:clamp(14px,1.35vw,20px); font-weight:600; text-align:right;
+  letter-spacing:.025em; overflow-wrap:anywhere; line-height:1.55;
+}
+.campaign-copy h2,.campaign-copy bdi {
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.campaign .campaign-copy h2 {
+  color:inherit; margin:10px 0 26px; font-size:clamp(32px,3.8vw,56px);
+  line-height:1.45; font-weight:900; text-wrap:balance;
+}
+.campaign-copy span {
+  display:inline-flex; align-items:center; gap:20px; font-size:15px; font-weight:700;
+  padding:0 20px; height:48px; color:white; background:var(--ink);
+  border-radius:var(--control-radius,14px);
+}
+.campaign-art { display:grid; place-items:center; position:relative; height:100%; }
+.campaign-art::before,.campaign-art::after,.campaign-art i {
+  content:""; position:absolute; width:80%; aspect-ratio:1.45; border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--line) 32%,transparent); transform:rotate(-25deg);
+}
+.campaign-art::before { width:99%; }
+.campaign-art::after { width:120%; border-style:dashed; z-index:-1; }
+.campaign-art i { background:radial-gradient(closest-side,var(--wash),transparent); }
+.campaign-art i::after {
+  content:""; position:absolute; right:12%; top:13%; border-radius:50%;
+  width:14px; height:14px; background:var(--line); box-shadow:0 0 0 7px var(--wash);
+}
+.campaign-art img {
+  position:absolute; width:85%; height:84%; object-fit:contain; mix-blend-mode:multiply;
+  z-index:1;
+}
+.shop-home .bn-carousel .bn-controls {
+  position:absolute; inset:auto 0 6px; justify-content:center;
+  background:none; box-shadow:none; border:none; backdrop-filter:none; padding:0; width:fit-content; margin:auto;
+}
+.shop-home .bn-controls>button { color:var(--store-link); width:36px; height:36px; }
+.shop-home .bn-dots { gap:0; border-radius:20px; background:#ffffffba; padding:0 6px; }
+.shop-home .bn-dots button {
+  display:grid; place-items:center; width:23px; height:25px; padding:0; background:none;
+}
+.shop-home .bn-dots button::before { content:""; background:#77868b; width:6px; height:6px; border-radius:8px; }
+.shop-home .bn-dots .is-active::before { background:var(--store-primary); width:18px; }
+@media(prefers-reduced-motion:no-preference) {
+  .sf-themed:not([data-motion=off]) .campaign-copy { animation:campaign-enter .38s ease-out; }
+  .sf-themed:not([data-motion=off]) .campaign-art img { animation:campaign-enter .52s ease-out; }
+  .shop-home .bn-dots button::before { transition:width .22s; }
+}
+@keyframes campaign-enter { from { opacity:0; transform:translateY(12px); } }
+@media(max-width:760px) {
+  .campaign { grid-template-columns:51% 49%; padding-bottom:22px; }
+  .campaign-copy { padding-inline-start:10%; z-index:2; }
+  .campaign .campaign-copy h2 { font-size:clamp(22px,6.6vw,34px); margin:8px 0 18px; }
+  .campaign-copy bdi { font-size:12px; }
+  .campaign-copy span { height:44px; padding:0 12px; font-size:13px; gap:6px; }
+  .campaign-art img { width:91%; }
+  .campaign-art i::after { width:9px; height:9px; }
+  .shop-home .bn-carousel .bn-controls { bottom:12px; }
+}

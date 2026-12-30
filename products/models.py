@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
@@ -521,3 +522,21 @@ class CategoryURL(models.Model):
 
     class Meta:
         verbose_name = "سابقهٔ آدرس دسته"
+
+
+class ProductReview(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="reviews")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    rating = models.PositiveSmallIntegerField("امتیاز")
+    body = models.TextField("دیدگاه", max_length=1500)
+    approved = models.BooleanField("تأیید انتشار", default=False)
+    created_at = models.DateTimeField("زمان ثبت", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "دیدگاه محصول"
+        verbose_name_plural = "دیدگاه‌های محصولات"
+        constraints = [
+            models.UniqueConstraint(fields=["product", "author"], name="one_product_review_per_user"),
+            models.CheckConstraint(condition=models.Q(rating__range=(1, 5)), name="product_rating_1_to_5"),
+        ]
+        indexes = [models.Index(fields=["product", "approved", "-id"])]
